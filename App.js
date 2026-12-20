@@ -141,8 +141,30 @@ function MainApp() {
       </>}
 
       {active==="orders" && <>
-        <Text style={s.heading}>سفارش‌های من</Text><Text style={s.sub}>وضعیت درخواست‌ها را از این قسمت پیگیری کنید.</Text>
-        {orders.length ? orders.map(o=><View key={o.id} style={s.order}><View style={s.section}><Text style={s.orderId}>{o.id}</Text><Text style={s.orderDate}>{o.date}</Text></View><Text style={s.orderStatus}>{o.status}</Text>{o.items.map((it,i)=><Text key={i} style={s.orderItem}>{it.name} — {it.qty} {it.unit}</Text>)}</View>) : <View style={s.emptyCard}><Text style={s.emptyTitle}>هنوز سفارشی ثبت نکرده‌اید</Text><Text style={s.productDesc}>بعد از انتخاب کالاها، درخواست شما اینجا نمایش داده می‌شود.</Text><Button title="انتخاب محصولات" onPress={()=>go("products")}/></View>}
+        <Text style={s.heading}>سفارش‌های من</Text><Text style={s.sub}>برای مشاهده جزئیات و پاسخ به پیشنهاد فروشنده، هر سفارش را باز کنید.</Text>
+        {customerOrder ? <View style={s.cartPanel}>
+          <TouchableOpacity onPress={()=>setCustomerOrderId(null)}><Text style={s.link}>← بازگشت به فهرست سفارش‌ها</Text></TouchableOpacity>
+          <Text style={s.orderId}>سفارش {customerOrder.id}</Text><Text style={s.orderStatus}>{customerOrder.status}</Text>
+          {customerOrder.items.map((it,i)=><View key={i} style={s.cartProduct}>
+            <View style={s.cartProductInfo}><Text style={s.cartName}>{it.name}</Text><Text style={s.cartQty}>تعداد: {it.qty} {it.unit}</Text>
+              {it.unitPrice!=null && <Text style={s.orderItem}>قیمت واحد: {Number(it.unitPrice).toLocaleString("fa-IR")} تومان</Text>}
+              {it.prepDays!=null && <Text style={s.orderItem}>زمان آماده‌سازی: {it.prepDays} روز</Text>}
+              {it.unitPrice!=null && <Text style={s.orderItem}>جمع این قلم: {(it.unitPrice*it.qty).toLocaleString("fa-IR")} تومان</Text>}
+            </View>
+            <View style={{alignItems:"center",gap:6}}>
+              <Quantity value={it.qty} onMinus={()=>updateCustomerItem(i,{qty:Math.max(1,it.qty-1)})} onPlus={()=>updateCustomerItem(i,{qty:it.qty+1})}/>
+              <TouchableOpacity onPress={()=>removeCustomerItem(i)}><Text style={{color:"#C04438",fontSize:10,fontWeight:"800"}}>حذف قلم</Text></TouchableOpacity>
+            </View>
+          </View>)}
+          {customerOrder.status==="پیشنهاد قیمت و زمان ارسال شد" && customerOrder.items.every(it=>it.unitPrice!=null && it.prepDays!=null) && <>
+            <Text style={s.orderStatus}>مبلغ کل: {customerOrder.items.reduce((sum,it)=>sum+it.unitPrice*it.qty,0).toLocaleString("fa-IR")} تومان</Text>
+            <Text style={s.note}>در صورت تغییر تعداد یا حذف هر قلم، سفارش برای قیمت‌گذاری مجدد به فروشنده برمی‌گردد.</Text>
+            <Button title="تأیید قیمت و زمان آماده‌سازی" onPress={acceptCustomerQuote}/>
+          </>}
+          {customerOrder.status==="نیازمند بررسی مجدد فروشنده" && <Text style={s.note}>تغییرات ثبت شد و سفارش برای بررسی و قیمت‌گذاری مجدد به فروشنده برگشت.</Text>}
+        </View> : orders.length ? orders.map(o=><TouchableOpacity key={o.id} onPress={()=>setCustomerOrderId(o.id)} style={s.order}>
+          <View style={s.section}><Text style={s.orderId}>{o.id}</Text><Text style={s.orderDate}>{o.date}</Text></View><Text style={s.orderStatus}>{o.status}</Text><Text style={s.orderItem}>{o.items.length} قلم کالا · مشاهده جزئیات ←</Text>
+        </TouchableOpacity>) : <View style={s.emptyCard}><Text style={s.emptyTitle}>هنوز سفارشی ثبت نکرده‌اید</Text><Text style={s.productDesc}>بعد از انتخاب کالاها، درخواست شما اینجا نمایش داده می‌شود.</Text><Button title="انتخاب محصولات" onPress={()=>go("products")}/></View>}
       </>}
 
       {active==="account" && <><Text style={s.heading}>حساب کاربری مشتری</Text><Text style={s.sub}>ورود یا ثبت‌نام مشتریان ایران سقف</Text><AuthScreen/><Button title="بازگشت به انتخاب فضای آزمایشی" secondary onPress={()=>setRole(null)}/></>}
