@@ -8,7 +8,7 @@ function Action({ title, onPress, secondary=false, disabled=false }) {
   return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.action, secondary && s.secondary, disabled && s.disabled]}><Text style={[s.actionText, secondary && s.secondaryText]}>{title}</Text></TouchableOpacity>;
 }
 
-export default function SellerPanel({ orders, onBack, onUpdateOrder }) {
+export default function SellerPanel({ orders, onBack, onUpdateOrder, onInputFocus }) {
   const [selectedId, setSelectedId] = useState(null);
   const [prices, setPrices] = useState({});
   const [days, setDays] = useState({});
@@ -50,9 +50,9 @@ export default function SellerPanel({ orders, onBack, onUpdateOrder }) {
           <Text style={s.muted}>جمع قلم: {Number((item.unitPrice||0)*item.qty).toLocaleString("fa-IR")} تومان</Text>
         </> : <>
           <Text style={s.fieldLabel}>قیمت هر واحد (تومان)</Text>
-          <TextInput value={prices[index] ?? (item.unitPrice ? String(item.unitPrice) : "")} onChangeText={value=>setPrices(old=>({...old,[index]:value.replace(/[^0-9]/g,"")}))} keyboardType="number-pad" placeholder="مثلاً ۲۵۰۰۰۰" placeholderTextColor="#8A929A" style={s.input}/>
+          <TextInput value={prices[index] ?? (item.unitPrice ? String(item.unitPrice) : "")} onChangeText={value=>setPrices(old=>({...old,[index]:value.replace(/[^0-9]/g,"")}))} onFocus={onInputFocus} keyboardType="number-pad" placeholder="مثلاً ۲۵۰۰۰۰" placeholderTextColor="#8A929A" style={s.input}/>
           <Text style={s.fieldLabel}>زمان آماده‌سازی (روز)</Text>
-          <TextInput value={days[index] ?? (item.prepDays !== null && item.prepDays !== undefined ? String(item.prepDays) : "")} onChangeText={value=>setDays(old=>({...old,[index]:value.replace(/[^0-9]/g,"")}))} keyboardType="number-pad" placeholder="مثلاً ۳" placeholderTextColor="#8A929A" style={s.input}/>
+          <TextInput value={days[index] ?? (item.prepDays !== null && item.prepDays !== undefined ? String(item.prepDays) : "")} onChangeText={value=>setDays(old=>({...old,[index]:value.replace(/[^0-9]/g,"")}))} onFocus={onInputFocus} keyboardType="number-pad" placeholder="مثلاً ۳" placeholderTextColor="#8A929A" style={s.input}/>
         </>}
       </View>)}
       {selectedOrder.status==="تأیید نهایی مشتری" ? <View style={s.total}><Text style={s.totalText}>مبلغ نهایی فاکتور: {selectedOrder.items.reduce((sum,item)=>sum+(item.unitPrice||0)*item.qty,0).toLocaleString("fa-IR")} تومان</Text><Text style={s.help}>مشتری فاکتور را تأیید کرده است. جزئیات این سفارش در این بخش فقط قابل مشاهده است.</Text></View> : <>
