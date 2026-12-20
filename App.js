@@ -40,6 +40,7 @@ function MainApp() {
   const [orders,setOrders] = useState([]);
   const [customerOrderId,setCustomerOrderId] = useState(null);
   const [customerDraft,setCustomerDraft] = useState(null);
+  const canCustomerRespond = customerOrder?.status === "پیشنهاد قیمت و زمان ارسال شد";
   const customerOrder = orders.find(order => order.id === customerOrderId) || null;
   const [notice,setNotice] = useState("");
   const cartCount = Object.values(cart).reduce((a,b)=>a+b,0);
@@ -66,7 +67,7 @@ function MainApp() {
 
   function acceptCustomerQuote() {
     if (!customerOrder) return;
-    setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,status:"پیشنهاد فروشنده توسط مشتری تأیید شد"}:order));
+    setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,status:"تأیید نهایی مشتری"}:order));
     setCustomerOrderId(null);
     setNotice("پیشنهاد فروشنده تأیید شد.");
   }
@@ -98,7 +99,7 @@ function MainApp() {
       <View style={s.brandWrap}><Text style={s.brand}>ایران سقف</Text><Text style={s.caption}>محیط مدیریت فروشگاه</Text></View>
       <TouchableOpacity style={s.cartTop} onPress={()=>setRole(null)}><Text style={s.cartTopText}>خروج از پنل</Text></TouchableOpacity>
     </View>
-    <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==="ios"?"padding":undefined} keyboardVerticalOffset={0}>
+    <KeyboardAvoidingView style={{flex:1}} behavior="height" keyboardVerticalOffset={0}>
       <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <SellerPanel orders={orders} onBack={()=>setRole(null)} onUpdateOrder={(id,patch)=>setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order))}/>
       </ScrollView>
@@ -112,7 +113,7 @@ function MainApp() {
       <TouchableOpacity accessibilityRole="button" style={s.cartTop} onPress={()=>go("cart")}><Text style={s.cartTopText}>سبد سفارش</Text><View style={s.topCount}><Text style={s.topCountText}>{cartCount}</Text></View></TouchableOpacity>
     </View>
 
-    <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.scroller} contentContainerStyle={[s.content,{direction:"rtl"}]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       {active==="home" && <>
         <Text style={s.heading}>به ایران سقف خوش آمدید</Text><Text style={s.sub}>کالاهای موردنیاز پروژه‌تان را انتخاب و درخواست سفارش ثبت کنید.</Text>
         <TouchableOpacity style={s.searchBox} onPress={()=>go("products")}><Text style={s.searchHint}>⌕  جستجوی کالا و محصولات</Text></TouchableOpacity>
@@ -151,17 +152,17 @@ function MainApp() {
               {it.prepDays!=null && <Text style={s.orderItem}>زمان آماده‌سازی: {it.prepDays} روز</Text>}
               {it.unitPrice!=null && <Text style={s.orderItem}>جمع این قلم: {(it.unitPrice*it.qty).toLocaleString("fa-IR")} تومان</Text>}
             </View>
-            <View style={{alignItems:"center",gap:6}}>
+            {canCustomerRespond && <View style={{alignItems:"center",gap:6}}>
               <Quantity value={it.qty} onMinus={()=>updateCustomerDraft(i,{qty:Math.max(1,it.qty-1)})} onPlus={()=>updateCustomerDraft(i,{qty:it.qty+1})}/>
               <TouchableOpacity onPress={()=>setCustomerDraft(old=>old.filter((_,idx)=>idx!==i))}><Text style={{color:"#C04438",fontSize:10,fontWeight:"800"}}>حذف قلم</Text></TouchableOpacity>
-            </View>
+            </View>}
           </View>)}
           {customerOrder.status==="پیشنهاد قیمت و زمان ارسال شد" && customerOrder.items.every(it=>it.unitPrice!=null && it.prepDays!=null) && <>
             <Text style={s.orderStatus}>مبلغ کل: {customerOrder.items.reduce((sum,it)=>sum+it.unitPrice*it.qty,0).toLocaleString("fa-IR")} تومان</Text>
-            <Text style={s.note}>در صورت تغییر تعداد یا حذف هر قلم، سفارش برای قیمت‌گذاری مجدد به فروشنده برمی‌گردد.</Text>
-            <Button title="تأیید قیمت و زمان آماده‌سازی" onPress={acceptCustomerQuote}/>
           </>}
-          {customerOrder.status==="پیشنهاد قیمت و زمان ارسال شد" && <><Button title="ارسال تغییرات برای بررسی فروشنده" onPress={saveCustomerChanges}/><Button title="لغو ویرایش و بازگشت بدون تغییر" secondary onPress={()=>{setCustomerDraft(null);setCustomerOrderId(null);}}/><Text style={s.note}>ویرایش‌ها تا زمان ارسال، پیش‌نویس هستند و سفارش اصلی تغییر نمی‌کند.</Text></>}
+          {canCustomerRespond && <><Text style={s.note}>در صورت تغییر تعداد یا حذف کالا، پس از ارسال تغییرات، فروشنده پیشنهاد جدیدی ثبت می‌کند.</Text><Button title="تأیید نهایی فاکتور و ثبت سفارش" onPress={acceptCustomerQuote}/><Button title="ارسال تغییرات برای بررسی فروشنده" onPress={saveCustomerChanges}/><Button title="لغو ویرایش و بازگشت بدون تغییر" secondary onPress={()=>{setCustomerDraft(null);setCustomerOrderId(null);}}/><Text style={s.note}>ویرایش‌ها تا زمان ارسال، پیش‌نویس هستند و سفارش اصلی تغییر نمی‌کند.</Text></>}
+          {customerOrder.status==="تأیید نهایی مشتری" && <Text style={s.note}>این سفارش توسط شما تأیید نهایی شده است؛ امکان ویرایش آن وجود ندارد.</Text>}
+          {customerOrder.status==="نیازمند بررسی مجدد فروشنده" && <Text style={s.note}>تغییرات برای بررسی مجدد فروشنده ارسال شده‌اند؛ تا دریافت پیشنهاد جدید امکان ویرایش وجود ندارد.</Text>}
           {customerOrder.status==="نیازمند بررسی مجدد فروشنده" && <Text style={s.note}>تغییرات برای بررسی مجدد فروشنده ارسال شده‌اند.</Text>}
         </View> : orders.length ? orders.map(o=><TouchableOpacity key={o.id} onPress={()=>openCustomerOrder(o)} style={s.order}>
           <View style={s.section}><Text style={s.orderId}>{o.id}</Text><Text style={s.orderDate}>{o.date}</Text></View><Text style={s.orderStatus}>{o.status}</Text><Text style={s.orderItem}>{o.items.length} قلم کالا · مشاهده جزئیات ←</Text>
@@ -191,7 +192,7 @@ const s=StyleSheet.create({
   scroller:{flex:1},content:{paddingHorizontal:15,paddingTop:15,paddingBottom:20},
   heading:{color:DARK,fontSize:23,fontWeight:"900",textAlign:"right"},sub:{color:"#737C85",fontSize:12,marginTop:6,marginBottom:16,textAlign:"right",lineHeight:20},
   searchBox:{backgroundColor:"#fff",borderRadius:13,borderWidth:1,borderColor:"#E5E8EA",padding:15},searchHint:{color:"#8A929A",textAlign:"right",fontSize:13},
-  hero:{backgroundColor:DARK,borderRadius:18,padding:18,marginTop:15},eyebrow:{color:ORANGE,textAlign:"right",fontWeight:"800",fontSize:12},heroTitle:{color:"#fff",fontSize:19,fontWeight:"900",textAlign:"right",marginTop:8},heroText:{color:"#D2D6DA",fontSize:12,lineHeight:22,textAlign:"right",marginTop:8},
+  hero:{backgroundColor:DARK,borderRadius:18,padding:18,marginTop:15,alignItems:"flex-end"},eyebrow:{color:ORANGE,textAlign:"right",alignSelf:"stretch",fontWeight:"800",fontSize:12},heroTitle:{color:"#fff",fontSize:19,fontWeight:"900",textAlign:"right",alignSelf:"stretch",marginTop:8},heroText:{color:"#D2D6DA",fontSize:12,lineHeight:22,textAlign:"right",alignSelf:"stretch",marginTop:8},
   button:{backgroundColor:ORANGE,minHeight:43,borderRadius:11,alignItems:"center",justifyContent:"center",paddingHorizontal:14,marginTop:12},buttonSmall:{minHeight:35,marginTop:8,paddingHorizontal:10},buttonSecondary:{backgroundColor:"#EEF0F2"},buttonText:{color:"#fff",fontWeight:"800",fontSize:12},buttonSecondaryText:{color:DARK},
   section:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginTop:20,marginBottom:11},sectionTitle:{color:DARK,fontSize:14,fontWeight:"900"},link:{color:ORANGE,fontSize:12,fontWeight:"800"},
   categories:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between"},categoryCard:{width:"48.5%",backgroundColor:"#fff",borderWidth:1,borderColor:"#E7E9EB",borderRadius:15,padding:12,marginBottom:10,alignItems:"flex-end"},categorySymbol:{color:ORANGE,fontSize:24},categoryName:{color:DARK,fontSize:12,fontWeight:"800",marginTop:7,textAlign:"right"},categoryHint:{color:"#8A929A",fontSize:10,marginTop:5},note:{color:"#89919A",fontSize:10,lineHeight:18,textAlign:"right",marginTop:12},
