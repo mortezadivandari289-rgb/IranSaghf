@@ -1,12 +1,16 @@
 import React, { useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform } from "react-native";
-import { I18nManager, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { I18nManager, ScrollView, StatusBar, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import AuthScreen from "./src/screens/AuthScreen";
 import SellerPanel from "./src/screens/SellerPanel";
 
 I18nManager.allowRTL(true);
 I18nManager.forceRTL(true);
+
+// Apply Persian RTL defaults to every text node and input, including nested cards.
+function Text({ style, ...props }) { return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />; }
+function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />; }
 
 const ORANGE = "#F07824";
 const DARK = "#20252B";
@@ -41,9 +45,10 @@ function MainApp() {
   const [orders,setOrders] = useState([]);
   const [customerOrderId,setCustomerOrderId] = useState(null);
   const [customerDraft,setCustomerDraft] = useState(null);
+  const [customerEditing,setCustomerEditing] = useState(false);
+  const customerOrder = orders.find(order => order.id === customerOrderId) || null;
   const canCustomerRespond = customerOrder?.status === "پیشنهاد قیمت و زمان ارسال شد";
   const hasDraftChanges = !!customerOrder && !!customerDraft && JSON.stringify(customerDraft)!==JSON.stringify(customerOrder.items);
-  const customerOrder = orders.find(order => order.id === customerOrderId) || null;
   const [notice,setNotice] = useState("");
   const cartCount = Object.values(cart).reduce((a,b)=>a+b,0);
   const selected = PRODUCTS.filter(p => cart[p.id] > 0);
@@ -57,20 +62,26 @@ function MainApp() {
     const order={id:"IS-"+String(orders.length+1).padStart(4,"0"),date:new Date().toLocaleDateString("fa-IR"),items:selected.map(p=>({name:p.name,qty:cart[p.id],unit:p.unit,unitPrice:null,prepDays:null})),status:"در انتظار بررسی فروشنده"};
     setOrders(old=>[order,...old]); setCart({}); setNotice("درخواست در نسخه آزمایشی ثبت شد."); setActive("orders");
   }
-  function go(screen) { setActive(screen); setNotice(""); setCustomerOrderId(null); setCustomerDraft(null); }
-  function openCustomerOrder(order) { setCustomerOrderId(order.id); setCustomerDraft(order.items.map(item=>({...item}))); }
+  function go(screen) { setActive(screen); setNotice(""); setCustomerOrderId(null); setCustomerDraft(null); setCustomerEditing(false); }
+  function openCustomerOrder(order) { setCustomerOrderId(order.id); setCustomerDraft(order.items.map(item=>({...item}))); setCustomerEditing(false); }
+  function cancelCustomerOrder() {
+    if (!customerOrder || customerOrder.status === "تأیید نهایی مشتری") return;
+    setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,status:"سفارش توسط مشتری لغو شد"}:order));
+    setCustomerDraft(null); setCustomerEditing(false); setCustomerOrderId(null);
+    setNotice("سفارش لغو شد.");
+  }
   function updateCustomerDraft(index, patch) { setCustomerDraft(old=>old.map((item,i)=>i===index?{...item,...patch}:item)); }
   function saveCustomerChanges() {
     if (!customerOrder || !customerDraft) return;
     if (!customerDraft.length) setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,items:[],status:"سفارش توسط مشتری لغو شد"}:order));
     else setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,items:customerDraft.map(item=>({...item,unitPrice:null,prepDays:null})),status:"نیازمند بررسی مجدد فروشنده"}:order));
-    setCustomerDraft(null); setCustomerOrderId(null); setNotice("تغییرات سفارش برای فروشنده ارسال شد.");
+    setCustomerDraft(null); setCustomerEditing(false); setCustomerOrderId(null); setNotice("تغییرات سفارش برای فروشنده ارسال شد.");
   }
 
   function acceptCustomerQuote() {
     if (!customerOrder) return;
     setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,status:"تأیید نهایی مشتری"}:order));
-    setCustomerOrderId(null);
+    setCustomerOrderId(null); setCustomerDraft(null); setCustomerEditing(false);
     setNotice("پیشنهاد فروشنده تأیید شد.");
   }
 
@@ -154,7 +165,7 @@ function MainApp() {
               {it.prepDays!=null && <Text style={s.orderItem}>زمان آماده‌سازی: {it.prepDays} روز</Text>}
               {it.unitPrice!=null && <Text style={s.orderItem}>جمع این قلم: {(it.unitPrice*it.qty).toLocaleString("fa-IR")} تومان</Text>}
             </View>
-            {canCustomerRespond && <View style={{alignItems:"center",gap:6}}>
+            {canCustomerRespond && customerEditing && <View style={{alignItems:"center",gap:6}}>
               <Quantity value={it.qty} onMinus={()=>updateCustomerDraft(i,{qty:Math.max(1,it.qty-1)})} onPlus={()=>updateCustomerDraft(i,{qty:it.qty+1})}/>
               <TouchableOpacity onPress={()=>setCustomerDraft(old=>old.filter((_,idx)=>idx!==i))}><Text style={{color:"#C04438",fontSize:10,fontWeight:"800"}}>حذف قلم</Text></TouchableOpacity>
             </View>}
@@ -162,9 +173,20 @@ function MainApp() {
           {customerOrder.status==="پیشنهاد قیمت و زمان ارسال شد" && customerOrder.items.every(it=>it.unitPrice!=null && it.prepDays!=null) && <>
             <Text style={s.orderStatus}>مبلغ کل: {customerOrder.items.reduce((sum,it)=>sum+it.unitPrice*it.qty,0).toLocaleString("fa-IR")} تومان</Text>
           </>}
-          {canCustomerRespond && <><Text style={s.note}>در صورت تغییر تعداد یا حذف کالا، پس از ارسال تغییرات، فروشنده پیشنهاد جدیدی ثبت می‌کند.</Text>{!hasDraftChanges && <Button title="تأیید نهایی فاکتور و ثبت سفارش" onPress={acceptCustomerQuote}/>}
-            {hasDraftChanges && <Text style={s.note}>ابتدا تغییرات را ارسال کنید یا ویرایش را لغو کنید؛ سپس می‌توانید فاکتور نهایی را تأیید کنید.</Text>}{hasDraftChanges && <Button title="ارسال تغییرات برای بررسی فروشنده" onPress={saveCustomerChanges}/>}<Button title="لغو ویرایش و بازگشت بدون تغییر" secondary onPress={()=>{setCustomerDraft(null);setCustomerOrderId(null);}}/><Text style={s.note}>ویرایش‌ها تا زمان ارسال، پیش‌نویس هستند و سفارش اصلی تغییر نمی‌کند.</Text></>}
-          {customerOrder.status==="تأیید نهایی مشتری" && <Text style={s.note}>این سفارش توسط شما تأیید نهایی شده است؛ امکان ویرایش آن وجود ندارد.</Text>}
+          {canCustomerRespond && <View style={s.orderActions}>
+            {!customerEditing ? <>
+              <Button title="تأیید نهایی فاکتور و ثبت سفارش" onPress={acceptCustomerQuote}/>
+              <Button title="ویرایش سفارش" secondary onPress={()=>{setCustomerDraft(customerOrder.items.map(item=>({...item})));setCustomerEditing(true);}}/>
+              <Button title="لغو کامل سفارش" secondary onPress={cancelCustomerOrder}/>
+            </> : <>
+              <Text style={s.note}>تغییرات فقط در پیش‌نویس اعمال می‌شوند و تا زدن دکمه ارسال، برای فروشنده فرستاده نخواهند شد.</Text>
+              <Button title="ارسال تغییرات برای بررسی فروشنده" onPress={saveCustomerChanges} />
+              <Button title="لغو ویرایش و بازگشت به فاکتور اصلی" secondary onPress={()=>{setCustomerDraft(customerOrder.items.map(item=>({...item})));setCustomerEditing(false);}}/>
+            </>}
+          </View>}
+          {customerOrder.status==="تأیید نهایی مشتری" && <Text style={s.note}>این سفارش توسط شما تأیید نهایی شده است؛ امکان ویرایش یا لغو آن از پنل مشتری وجود ندارد.</Text>}
+          {customerOrder.status==="در انتظار بررسی فروشنده" && <Button title="لغو سفارش" secondary onPress={cancelCustomerOrder}/>}
+          {customerOrder.status==="سفارش توسط مشتری لغو شد" && <Text style={s.note}>این سفارش لغو شده است.</Text>}
           {customerOrder.status==="نیازمند بررسی مجدد فروشنده" && <Text style={s.note}>تغییرات برای بررسی مجدد فروشنده ارسال شده‌اند؛ تا دریافت پیشنهاد جدید امکان ویرایش وجود ندارد.</Text>}
           {customerOrder.status==="نیازمند بررسی مجدد فروشنده" && <Text style={s.note}>تغییرات برای بررسی مجدد فروشنده ارسال شده‌اند.</Text>}
         </View> : orders.length ? orders.map(o=><TouchableOpacity key={o.id} onPress={()=>openCustomerOrder(o)} style={s.order}>
@@ -201,7 +223,7 @@ const s=StyleSheet.create({
   categories:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between"},categoryCard:{width:"48.5%",backgroundColor:"#fff",borderWidth:1,borderColor:"#E7E9EB",borderRadius:15,padding:12,marginBottom:10,alignItems:"flex-end"},categorySymbol:{color:ORANGE,fontSize:24},categoryName:{color:DARK,fontSize:12,fontWeight:"800",marginTop:7,textAlign:"right"},categoryHint:{color:"#8A929A",fontSize:10,marginTop:5},note:{color:"#89919A",fontSize:10,lineHeight:18,textAlign:"right",marginTop:12},
   input:{backgroundColor:"#fff",borderWidth:1,borderColor:"#E2E5E8",borderRadius:12,minHeight:47,paddingHorizontal:13,color:DARK},chips:{gap:8,paddingVertical:13},chip:{borderWidth:1,borderColor:"#E0E3E5",borderRadius:20,paddingHorizontal:13,paddingVertical:8,backgroundColor:"#fff"},chipOn:{backgroundColor:DARK,borderColor:DARK},chipText:{fontSize:11,color:"#68717A"},chipTextOn:{color:"#fff",fontWeight:"800"},layoutSwitch:{flexDirection:"row",gap:12},layoutText:{fontSize:10,color:"#9299A1"},on:{color:ORANGE,fontWeight:"900"},
   productGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between"},productList:{gap:10},product:{width:"48.5%",backgroundColor:"#fff",borderRadius:14,borderWidth:1,borderColor:"#E6E8EA",overflow:"hidden",marginBottom:10},productRow:{width:"100%",flexDirection:"row",marginBottom:0},visual:{height:108,aspectRatio:1.15,backgroundColor:"#E9ECEF",alignItems:"center",justifyContent:"center",overflow:"hidden",padding:7},visualList:{width:108,height:108,aspectRatio:undefined,flexShrink:0},visualFrame:{width:"100%",height:"100%",borderRadius:9,backgroundColor:"#E1E5E8",alignItems:"center",justifyContent:"center",overflow:"hidden"},visualIcon:{fontSize:29,color:"#9BA3AA"},visualHint:{fontSize:9,color:"#68717A",marginTop:3,textAlign:"center"},productInfo:{flex:1,padding:10,alignItems:"flex-end"},productCategory:{color:ORANGE,fontSize:9,fontWeight:"800"},productName:{color:DARK,fontSize:12,fontWeight:"900",textAlign:"right",marginTop:4},productDesc:{color:"#7B858E",fontSize:10,lineHeight:17,textAlign:"right",marginTop:4},unit:{color:"#68717A",fontSize:10,marginTop:5},qtyRow:{flexDirection:"row",alignItems:"center",gap:10,marginTop:9},qtyBtn:{width:30,height:30,borderRadius:9,backgroundColor:"#FFF0E5",alignItems:"center",justifyContent:"center"},qtyBtnText:{color:ORANGE,fontSize:19,fontWeight:"900"},qtyValue:{color:DARK,fontSize:13,fontWeight:"900"},empty:{textAlign:"center",color:"#7B858E",padding:24},
-  cartPanel:{backgroundColor:"#fff",borderRadius:15,padding:14,marginTop:12,borderWidth:1,borderColor:"#E6E8EA"},cartProduct:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingVertical:12,borderBottomWidth:1,borderBottomColor:"#F0F1F2"},cartProductInfo:{flex:1,alignItems:"flex-end",paddingLeft:10},cartName:{color:DARK,fontSize:11,flex:1,textAlign:"right"},cartQty:{color:"#68717A",fontSize:10,marginTop:3},stickyCart:{minHeight:62,backgroundColor:DARK,paddingHorizontal:13,paddingVertical:8,flexDirection:"row",alignItems:"center",gap:11},stickyCartCount:{width:34,height:34,borderRadius:17,backgroundColor:ORANGE,alignItems:"center",justifyContent:"center"},stickyCartCountText:{color:"#fff",fontWeight:"900",fontSize:13},stickyCartMain:{flex:1,alignItems:"flex-end"},stickyCartLabel:{color:"#fff",fontWeight:"800",fontSize:12},stickyCartAction:{color:"#FFC18F",fontSize:10,fontWeight:"800",marginTop:3},
+  cartPanel:{backgroundColor:"#fff",borderRadius:15,padding:14,marginTop:12,borderWidth:1,borderColor:"#E6E8EA"},orderActions:{marginTop:8},cartProduct:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingVertical:12,borderBottomWidth:1,borderBottomColor:"#F0F1F2"},cartProductInfo:{flex:1,alignItems:"flex-end",paddingLeft:10},cartName:{color:DARK,fontSize:11,flex:1,textAlign:"right"},cartQty:{color:"#68717A",fontSize:10,marginTop:3},stickyCart:{minHeight:62,backgroundColor:DARK,paddingHorizontal:13,paddingVertical:8,flexDirection:"row",alignItems:"center",gap:11},stickyCartCount:{width:34,height:34,borderRadius:17,backgroundColor:ORANGE,alignItems:"center",justifyContent:"center"},stickyCartCountText:{color:"#fff",fontWeight:"900",fontSize:13},stickyCartMain:{flex:1,alignItems:"flex-end"},stickyCartLabel:{color:"#fff",fontWeight:"800",fontSize:12},stickyCartAction:{color:"#FFC18F",fontSize:10,fontWeight:"800",marginTop:3},
   sellerEntry:{backgroundColor:"#fff",borderRadius:15,padding:14,marginTop:18,borderWidth:1,borderColor:"#E6E8EA"},sellerEntryTitle:{color:DARK,fontSize:14,fontWeight:"900",textAlign:"right"},sellerEntryText:{color:"#737C85",fontSize:11,lineHeight:19,textAlign:"right",marginTop:5},
   emptyCard:{backgroundColor:"#fff",borderRadius:16,padding:20,alignItems:"center",marginTop:16},emptyTitle:{color:DARK,fontSize:15,fontWeight:"900",marginBottom:8},order:{backgroundColor:"#fff",borderRadius:15,padding:14,marginBottom:10,borderWidth:1,borderColor:"#E6E8EA"},orderId:{color:DARK,fontWeight:"900",fontSize:12},orderDate:{color:"#89919A",fontSize:10},orderStatus:{color:ORANGE,fontSize:11,fontWeight:"800",textAlign:"right",marginBottom:8},orderItem:{color:"#59636D",fontSize:11,textAlign:"right",lineHeight:21},notice:{backgroundColor:"#FFF1E7",borderRadius:10,padding:12,marginTop:14},noticeText:{color:"#8B4A1D",fontSize:11,textAlign:"right"},
   nav:{flexDirection:"row",backgroundColor:"#fff",borderTopWidth:1,borderTopColor:"#E8EAEC",minHeight:58,paddingVertical:5},tab:{flex:1,minHeight:46,alignItems:"center",justifyContent:"center"},tabIcon:{color:"#9299A1",fontSize:19,marginBottom:1},tabLabel:{color:"#9299A1",fontSize:10,fontWeight:"600"}
