@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import AuthScreen from "./src/screens/AuthScreen";
 import { I18nManager, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 I18nManager.allowRTL(true);
@@ -61,11 +62,13 @@ export default function App() {
               </TouchableOpacity>
             </View>
           </>
+        ) : active === "account" ? (
+          <AuthScreen />
         ) : (
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>{active === "orders" ? "هنوز سفارشی ثبت نشده" : "حساب کاربری"}</Text>
+            <Text style={styles.emptyTitle}>هنوز سفارشی ثبت نشده</Text>
             <Text style={styles.cardDescription}>
-              {active === "orders" ? "پس از ثبت سفارش، وضعیت و جزئیات آن در این بخش نمایش داده می‌شود." : "ورود و تنظیمات حساب در مرحله احراز هویت اضافه خواهد شد."}
+              پس از ورود و ثبت سفارش، وضعیت و جزئیات آن در این بخش نمایش داده می‌شود.
             </Text>
           </View>
         )}
