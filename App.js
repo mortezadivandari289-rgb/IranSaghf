@@ -3,6 +3,7 @@ import { I18nManager, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, Tex
 import AuthScreen from "./src/screens/AuthScreen";
 
 I18nManager.allowRTL(true);
+I18nManager.forceRTL(true);
 
 const ORANGE="#F07824", DARK="#20252B";
 const CATEGORIES=["همه","کناف","تایل سقفی","عایق و متعلقات","ابزار و تجهیزات"];
