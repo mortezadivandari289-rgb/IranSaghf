@@ -9,7 +9,8 @@
     "android": {
       "package": "com.iransaghf.app",
       "versionCode": 1,
-      "supportsRTL": true
+      "supportsRTL": true,
+      "softwareKeyboardLayoutMode": "resize"
     }
   }
 }
