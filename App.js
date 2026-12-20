@@ -30,6 +30,7 @@ function Quantity({ value, onMinus, onPlus }) {
 }
 
 function MainApp() {
+  const [role,setRole] = useState(null);
   const [active,setActive] = useState("home");
   const [query,setQuery] = useState("");
   const [category,setCategory] = useState("همه");
@@ -50,6 +51,37 @@ function MainApp() {
     setOrders(old=>[order,...old]); setCart({}); setNotice("درخواست در نسخه آزمایشی ثبت شد."); setActive("orders");
   }
   function go(screen) { setActive(screen); setNotice(""); }
+
+  if (!role) return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
+    <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
+    <View style={{flex:1,justifyContent:"center",padding:22}}>
+      <View style={{backgroundColor:DARK,borderRadius:20,padding:22,alignItems:"flex-end"}}>
+        <Text style={{color:ORANGE,fontSize:12,fontWeight:"900"}}>IRAN SAGHF</Text>
+        <Text style={{color:"#fff",fontSize:26,fontWeight:"900",marginTop:8}}>ایران سقف</Text>
+        <Text style={{color:"#D2D6DA",fontSize:12,textAlign:"right",lineHeight:22,marginTop:8}}>برای ورود به محیط آزمایشی، فضای موردنظر را انتخاب کنید.</Text>
+      </View>
+      <TouchableOpacity onPress={()=>{setRole("customer");setActive("home");}} style={{backgroundColor:"#fff",borderRadius:16,padding:18,marginTop:16,borderWidth:1,borderColor:"#E2E5E8",alignItems:"flex-end"}}>
+        <Text style={{color:DARK,fontSize:17,fontWeight:"900"}}>پنل مشتری</Text>
+        <Text style={{color:"#737C85",fontSize:11,marginTop:5}}>مشاهده کالاها، سبد خرید و ثبت و پیگیری سفارش</Text>
+      </TouchableOpacity>
+      <TouchableOpacity onPress={()=>{setRole("seller");setActive("seller");}} style={{backgroundColor:"#FFF1E7",borderRadius:16,padding:18,marginTop:12,borderWidth:1,borderColor:"#F5D4BD",alignItems:"flex-end"}}>
+        <Text style={{color:DARK,fontSize:17,fontWeight:"900"}}>پنل فروشنده</Text>
+        <Text style={{color:"#8B4A1D",fontSize:11,marginTop:5}}>مدیریت درخواست‌ها، قیمت‌گذاری و زمان آماده‌سازی</Text>
+      </TouchableOpacity>
+      <Text style={{color:"#89919A",fontSize:10,lineHeight:18,textAlign:"right",marginTop:16}}>نسخه آزمایشی: انتخاب پنل برای تست رابط کاربری است و هنوز ورود و مجوزهای واقعی فروشنده فعال نشده‌اند.</Text>
+    </View>
+  </SafeAreaView>;
+
+  if (role === "seller") return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
+    <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
+    <View style={s.header}>
+      <View style={s.brandWrap}><Text style={s.brand}>ایران سقف</Text><Text style={s.caption}>محیط مدیریت فروشگاه</Text></View>
+      <TouchableOpacity style={s.cartTop} onPress={()=>setRole(null)}><Text style={s.cartTopText}>خروج از پنل</Text></TouchableOpacity>
+    </View>
+    <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      <SellerPanel orders={orders} onBack={()=>setRole(null)} onUpdateOrder={(id,patch)=>setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order))}/>
+    </ScrollView>
+  </SafeAreaView>;
 
   return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
     <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
@@ -91,8 +123,7 @@ function MainApp() {
         {orders.length ? orders.map(o=><View key={o.id} style={s.order}><View style={s.section}><Text style={s.orderId}>{o.id}</Text><Text style={s.orderDate}>{o.date}</Text></View><Text style={s.orderStatus}>{o.status}</Text>{o.items.map((it,i)=><Text key={i} style={s.orderItem}>{it.name} — {it.qty} {it.unit}</Text>)}</View>) : <View style={s.emptyCard}><Text style={s.emptyTitle}>هنوز سفارشی ثبت نکرده‌اید</Text><Text style={s.productDesc}>بعد از انتخاب کالاها، درخواست شما اینجا نمایش داده می‌شود.</Text><Button title="انتخاب محصولات" onPress={()=>go("products")}/></View>}
       </>}
 
-      {active==="account" && <><Text style={s.heading}>حساب کاربری</Text><Text style={s.sub}>ورود یا ثبت‌نام مشتریان ایران سقف</Text><AuthScreen/><View style={s.sellerEntry}><Text style={s.sellerEntryTitle}>ورود به فضای فروشگاه</Text><Text style={s.sellerEntryText}>بررسی سفارش‌ها و ثبت قیمت و زمان آماده‌سازی کالاها</Text><Button title="ورود به پنل فروشنده (نسخه آزمایشی)" onPress={()=>go("seller")}/></View></>}
-      {active==="seller" && <SellerPanel orders={orders} onBack={()=>go("account")} onUpdateOrder={(id,patch)=>setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order))}/>}
+      {active==="account" && <><Text style={s.heading}>حساب کاربری مشتری</Text><Text style={s.sub}>ورود یا ثبت‌نام مشتریان ایران سقف</Text><AuthScreen/><Button title="بازگشت به انتخاب فضای آزمایشی" secondary onPress={()=>setRole(null)}/></>}
       {!!notice && <TouchableOpacity onPress={()=>setNotice("")} style={s.notice}><Text style={s.noticeText}>{notice}  ×</Text></TouchableOpacity>}
     </ScrollView>
 
