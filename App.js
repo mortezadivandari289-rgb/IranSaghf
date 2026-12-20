@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { KeyboardAvoidingView, Platform } from "react-native";
 import { I18nManager, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import AuthScreen from "./src/screens/AuthScreen";
@@ -37,6 +38,8 @@ function MainApp() {
   const [layout,setLayout] = useState("grid");
   const [cart,setCart] = useState({});
   const [orders,setOrders] = useState([]);
+  const [customerOrderId,setCustomerOrderId] = useState(null);
+  const customerOrder = orders.find(order => order.id === customerOrderId) || null;
   const [notice,setNotice] = useState("");
   const cartCount = Object.values(cart).reduce((a,b)=>a+b,0);
   const selected = PRODUCTS.filter(p => cart[p.id] > 0);
@@ -50,7 +53,24 @@ function MainApp() {
     const order={id:"IS-"+String(orders.length+1).padStart(4,"0"),date:new Date().toLocaleDateString("fa-IR"),items:selected.map(p=>({name:p.name,qty:cart[p.id],unit:p.unit,unitPrice:null,prepDays:null})),status:"در انتظار بررسی فروشنده"};
     setOrders(old=>[order,...old]); setCart({}); setNotice("درخواست در نسخه آزمایشی ثبت شد."); setActive("orders");
   }
-  function go(screen) { setActive(screen); setNotice(""); }
+  function go(screen) { setActive(screen); setNotice(""); setCustomerOrderId(null); }
+  function updateCustomerItem(index, patch) {
+    if (!customerOrder) return;
+    const items = customerOrder.items.map((item,i)=>i===index?{...item,...patch}:item);
+    const changed = patch.qty !== undefined;
+    setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,items,status:changed?"نیازمند بررسی مجدد فروشنده":order.status}:order));
+  }
+  function acceptCustomerQuote() {
+    if (!customerOrder) return;
+    setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,status:"پیشنهاد فروشنده توسط مشتری تأیید شد"}:order));
+    setCustomerOrderId(null);
+    setNotice("پیشنهاد فروشنده تأیید شد.");
+  }
+  function removeCustomerItem(index) {
+    if (!customerOrder) return;
+    const items=customerOrder.items.filter((_,i)=>i!==index);
+    setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,items,status:items.length?"نیازمند بررسی مجدد فروشنده":"سفارش توسط مشتری لغو شد"}:order));
+  }
 
   if (!role) return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
     <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
@@ -78,9 +98,11 @@ function MainApp() {
       <View style={s.brandWrap}><Text style={s.brand}>ایران سقف</Text><Text style={s.caption}>محیط مدیریت فروشگاه</Text></View>
       <TouchableOpacity style={s.cartTop} onPress={()=>setRole(null)}><Text style={s.cartTopText}>خروج از پنل</Text></TouchableOpacity>
     </View>
-    <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      <SellerPanel orders={orders} onBack={()=>setRole(null)} onUpdateOrder={(id,patch)=>setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order))}/>
-    </ScrollView>
+    <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==="ios"?"padding":"height"} keyboardVerticalOffset={0}>
+      <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <SellerPanel orders={orders} onBack={()=>setRole(null)} onUpdateOrder={(id,patch)=>setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order))}/>
+      </ScrollView>
+    </KeyboardAvoidingView>
   </SafeAreaView>;
 
   return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
