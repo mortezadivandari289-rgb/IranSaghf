@@ -92,7 +92,7 @@ function MainApp() {
       </>}
 
       {active==="account" && <><Text style={s.heading}>حساب کاربری</Text><Text style={s.sub}>ورود یا ثبت‌نام مشتریان ایران سقف</Text><AuthScreen/><View style={s.sellerEntry}><Text style={s.sellerEntryTitle}>ورود به فضای فروشگاه</Text><Text style={s.sellerEntryText}>بررسی سفارش‌ها و ثبت قیمت و زمان آماده‌سازی کالاها</Text><Button title="ورود به پنل فروشنده (نسخه آزمایشی)" onPress={()=>go("seller")}/></View></>}
-      {active==="seller" && <SellerPanel orders={orders} onBack={()=>go("account")} onUpdateOrder={(id,patch)=>setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order))}/>
+      {active==="seller" && <SellerPanel orders={orders} onBack={()=>go("account")} onUpdateOrder={(id,patch)=>setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order))}/>}
       {!!notice && <TouchableOpacity onPress={()=>setNotice("")} style={s.notice}><Text style={s.noticeText}>{notice}  ×</Text></TouchableOpacity>}
     </ScrollView>
 
