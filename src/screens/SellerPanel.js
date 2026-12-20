@@ -13,7 +13,7 @@ export default function SellerPanel({ orders, onBack, onUpdateOrder }) {
   const [prices, setPrices] = useState({});
   const [days, setDays] = useState({});
   const selectedOrder = useMemo(() => orders.find(order => order.id === selectedId) || null, [orders, selectedId]);
-  const pending = orders.filter(order => order.status === "در انتظار بررسی فروشنده");
+  const pending = orders.filter(order => order.status === "در انتظار بررسی فروشنده" || order.status === "نیازمند بررسی مجدد فروشنده");
   const quoted = orders.filter(order => order.status === "پیشنهاد قیمت و زمان ارسال شد");
   const completed = orders.filter(order => order.status !== "در انتظار بررسی فروشنده" && order.status !== "پیشنهاد قیمت و زمان ارسال شد");
 
@@ -60,7 +60,7 @@ export default function SellerPanel({ orders, onBack, onUpdateOrder }) {
       <Text style={s.section}>سفارش‌های نیازمند بررسی</Text>
       {pending.length ? pending.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}>
         <View style={s.orderHead}><Text style={s.orderId}>{order.id}</Text><Text style={s.date}>{order.date}</Text></View>
-        <Text style={s.status}>در انتظار بررسی و قیمت‌گذاری</Text>
+        <Text style={s.status}>{order.status}</Text>
         <Text style={s.muted}>{order.items.length} قلم کالا · {order.items.reduce((sum,item)=>sum+item.qty,0)} عدد/واحد</Text>
         <Text style={s.open}>بررسی سفارش ←</Text>
       </TouchableOpacity>) : <View style={s.empty}><Text style={s.emptyTitle}>سفارش جدیدی وجود ندارد</Text><Text style={s.muted}>درخواست‌های ثبت‌شده مشتریان در این بخش نمایش داده می‌شوند.</Text></View>}
