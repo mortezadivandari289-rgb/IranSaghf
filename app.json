@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "ایران سقف",
+    "slug": "iran-saghf",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.iransaghf.app",
+      "versionCode": 1
+    }
+  }
+}
