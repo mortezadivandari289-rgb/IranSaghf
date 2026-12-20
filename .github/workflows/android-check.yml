@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 jobs:
-  build-debug-apk:
-    name: Build installable debug APK
+  build-android-apk:
+    name: Build standalone Android APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -35,16 +35,22 @@ jobs:
       - name: Generate Android native project
         run: npx expo prebuild --platform android --non-interactive
 
-      - name: Build debug APK
+      - name: Build standalone release APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew :app:assembleRelease --no-daemon
 
-      - name: Upload installable APK
+      - name: Verify JavaScript bundle is packaged
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          unzip -l "$APK" | grep -q 'assets/index.android.bundle'
+
+      - name: Upload standalone APK
         uses: actions/upload-artifact@v4
         with:
-          name: iran-saghf-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: iran-saghf-standalone-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
