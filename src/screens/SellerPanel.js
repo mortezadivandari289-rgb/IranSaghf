@@ -44,13 +44,21 @@ export default function SellerPanel({ orders, onBack, onUpdateOrder }) {
       <Text style={s.muted}>ثبت‌شده در {selectedOrder.date}</Text>
       {selectedOrder.items.map((item,index)=><View key={index} style={s.item}>
         <Text style={s.itemName}>{item.name} · {item.qty} {item.unit}</Text>
-        <Text style={s.fieldLabel}>قیمت هر واحد (تومان)</Text>
-        <TextInput value={prices[index] ?? (item.unitPrice ? String(item.unitPrice) : "")} onChangeText={value=>setPrices(old=>({...old,[index]:value.replace(/[^0-9]/g,"")}))} keyboardType="number-pad" placeholder="مثلاً ۲۵۰۰۰۰" placeholderTextColor="#8A929A" style={s.input}/>
-        <Text style={s.fieldLabel}>زمان آماده‌سازی (روز)</Text>
-        <TextInput value={days[index] ?? (item.prepDays !== null && item.prepDays !== undefined ? String(item.prepDays) : "")} onChangeText={value=>setDays(old=>({...old,[index]:value.replace(/[^0-9]/g,"")}))} keyboardType="number-pad" placeholder="مثلاً ۳" placeholderTextColor="#8A929A" style={s.input}/>
+        {selectedOrder.status==="تأیید نهایی مشتری" ? <>
+          <Text style={s.muted}>قیمت واحد: {Number(item.unitPrice||0).toLocaleString("fa-IR")} تومان</Text>
+          <Text style={s.muted}>زمان آماده‌سازی: {item.prepDays} روز</Text>
+          <Text style={s.muted}>جمع قلم: {Number((item.unitPrice||0)*item.qty).toLocaleString("fa-IR")} تومان</Text>
+        </> : <>
+          <Text style={s.fieldLabel}>قیمت هر واحد (تومان)</Text>
+          <TextInput value={prices[index] ?? (item.unitPrice ? String(item.unitPrice) : "")} onChangeText={value=>setPrices(old=>({...old,[index]:value.replace(/[^0-9]/g,"")}))} keyboardType="number-pad" placeholder="مثلاً ۲۵۰۰۰۰" placeholderTextColor="#8A929A" style={s.input}/>
+          <Text style={s.fieldLabel}>زمان آماده‌سازی (روز)</Text>
+          <TextInput value={days[index] ?? (item.prepDays !== null && item.prepDays !== undefined ? String(item.prepDays) : "")} onChangeText={value=>setDays(old=>({...old,[index]:value.replace(/[^0-9]/g,"")}))} keyboardType="number-pad" placeholder="مثلاً ۳" placeholderTextColor="#8A929A" style={s.input}/>
+        </>}
       </View>)}
-      <Action title="ثبت و ارسال پیشنهاد به مشتری" onPress={sendQuote}/>
-      <Text style={s.help}>برای هر قلم، قیمت واحد و تعداد روز آماده‌سازی را وارد کنید. همه فیلدها باید تکمیل شوند.</Text>
+      {selectedOrder.status==="تأیید نهایی مشتری" ? <View style={s.total}><Text style={s.totalText}>مبلغ نهایی فاکتور: {selectedOrder.items.reduce((sum,item)=>sum+(item.unitPrice||0)*item.qty,0).toLocaleString("fa-IR")} تومان</Text><Text style={s.help}>مشتری فاکتور را تأیید کرده است. جزئیات این سفارش در این بخش فقط قابل مشاهده است.</Text></View> : <>
+        <Action title="ثبت و ارسال پیشنهاد به مشتری" onPress={sendQuote}/>
+        <Text style={s.help}>برای هر قلم، قیمت واحد و تعداد روز آماده‌سازی را وارد کنید. همه فیلدها باید تکمیل شوند.</Text>
+      </>}
     </View> : <>
       <View style={s.stats}>
         <View style={s.stat}><Text style={s.statNumber}>{pending.length}</Text><Text style={s.statLabel}>در انتظار بررسی</Text></View>
@@ -65,7 +73,7 @@ export default function SellerPanel({ orders, onBack, onUpdateOrder }) {
         <Text style={s.open}>بررسی سفارش ←</Text>
       </TouchableOpacity>) : <View style={s.empty}><Text style={s.emptyTitle}>سفارش جدیدی وجود ندارد</Text><Text style={s.muted}>درخواست‌های ثبت‌شده مشتریان در این بخش نمایش داده می‌شوند.</Text></View>}
       {!!quoted.length && <><Text style={s.section}>پیشنهادهای ارسال‌شده</Text>{quoted.map(order=><View key={order.id} style={s.order}><Text style={s.orderId}>{order.id}</Text><Text style={s.status}>منتظر پاسخ مشتری</Text></View>)}</>}
-      {!!completed.length && <><Text style={s.section}>سایر سفارش‌ها</Text>{completed.map(order=><View key={order.id} style={s.order}><Text style={s.orderId}>{order.id}</Text><Text style={s.muted}>{order.status}</Text></View>)}</>}
+      {!!completed.length && <><Text style={s.section}>سایر سفارش‌ها</Text>{completed.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}><Text style={s.orderId}>{order.id}</Text><Text style={s.muted}>{order.status}</Text><Text style={s.open}>مشاهده جزئیات سفارش ←</Text></TouchableOpacity>)}</>}
     </>}
   </View>;
 }
@@ -77,5 +85,5 @@ const s=StyleSheet.create({
  stats:{flexDirection:"row",gap:8},stat:{flex:1,backgroundColor:"#fff",borderRadius:12,paddingVertical:13,alignItems:"center",borderWidth:1,borderColor:"#E7E9EB"},statNumber:{fontSize:21,color:ORANGE,fontWeight:"900"},statLabel:{fontSize:9,color:"#68717A",marginTop:4},
  section:{fontSize:14,color:DARK,fontWeight:"900",textAlign:"right",marginTop:20,marginBottom:9},order:{backgroundColor:"#fff",borderRadius:13,borderWidth:1,borderColor:"#E7E9EB",padding:13,marginBottom:9},orderHead:{flexDirection:"row",justifyContent:"space-between"},orderId:{fontSize:12,color:DARK,fontWeight:"900"},date:{fontSize:10,color:"#89919A"},status:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:8},muted:{fontSize:10,color:"#78828B",textAlign:"right",marginTop:5,lineHeight:17},open:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:10},
  empty:{backgroundColor:"#fff",borderRadius:13,padding:18,alignItems:"center"},emptyTitle:{fontSize:13,color:DARK,fontWeight:"800"},
- detail:{backgroundColor:"#fff",borderRadius:14,padding:14,borderWidth:1,borderColor:"#E7E9EB"},back:{color:ORANGE,textAlign:"right",fontSize:11,fontWeight:"800"},detailTitle:{fontSize:17,color:DARK,fontWeight:"900",textAlign:"right",marginTop:14},item:{borderTopWidth:1,borderTopColor:"#EEF0F2",paddingTop:12,marginTop:12},itemName:{fontSize:12,color:DARK,fontWeight:"800",textAlign:"right",marginBottom:8},fieldLabel:{fontSize:10,color:"#59636D",textAlign:"right",marginTop:8,marginBottom:5},input:{height:44,borderWidth:1,borderColor:"#E0E4E7",borderRadius:9,paddingHorizontal:10,color:DARK,textAlign:"right",writingDirection:"rtl",backgroundColor:"#FAFBFC"},help:{fontSize:10,color:"#7B858E",textAlign:"right",lineHeight:18,marginTop:9}
+ detail:{backgroundColor:"#fff",borderRadius:14,padding:14,borderWidth:1,borderColor:"#E7E9EB"},back:{color:ORANGE,textAlign:"right",fontSize:11,fontWeight:"800"},detailTitle:{fontSize:17,color:DARK,fontWeight:"900",textAlign:"right",marginTop:14},item:{borderTopWidth:1,borderTopColor:"#EEF0F2",paddingTop:12,marginTop:12},itemName:{fontSize:12,color:DARK,fontWeight:"800",textAlign:"right",marginBottom:8},fieldLabel:{fontSize:10,color:"#59636D",textAlign:"right",marginTop:8,marginBottom:5},input:{height:44,borderWidth:1,borderColor:"#E0E4E7",borderRadius:9,paddingHorizontal:10,color:DARK,textAlign:"right",writingDirection:"rtl",backgroundColor:"#FAFBFC"},help:{fontSize:10,color:"#7B858E",textAlign:"right",lineHeight:18,marginTop:9},total:{backgroundColor:"#FFF1E7",borderRadius:10,padding:12,marginTop:12},totalText:{fontSize:13,color:DARK,fontWeight:"900",textAlign:"right"}
 });
