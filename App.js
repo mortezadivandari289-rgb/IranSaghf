@@ -39,6 +39,7 @@ function MainApp() {
   const [cart,setCart] = useState({});
   const [orders,setOrders] = useState([]);
   const [customerOrderId,setCustomerOrderId] = useState(null);
+  const [customerDraft,setCustomerDraft] = useState(null);
   const customerOrder = orders.find(order => order.id === customerOrderId) || null;
   const [notice,setNotice] = useState("");
   const cartCount = Object.values(cart).reduce((a,b)=>a+b,0);
@@ -53,24 +54,23 @@ function MainApp() {
     const order={id:"IS-"+String(orders.length+1).padStart(4,"0"),date:new Date().toLocaleDateString("fa-IR"),items:selected.map(p=>({name:p.name,qty:cart[p.id],unit:p.unit,unitPrice:null,prepDays:null})),status:"در انتظار بررسی فروشنده"};
     setOrders(old=>[order,...old]); setCart({}); setNotice("درخواست در نسخه آزمایشی ثبت شد."); setActive("orders");
   }
-  function go(screen) { setActive(screen); setNotice(""); setCustomerOrderId(null); }
-  function updateCustomerItem(index, patch) {
-    if (!customerOrder) return;
-    const items = customerOrder.items.map((item,i)=>i===index?{...item,...patch}:item);
-    const changed = patch.qty !== undefined;
-    setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,items,status:changed?"نیازمند بررسی مجدد فروشنده":order.status}:order));
+  function go(screen) { setActive(screen); setNotice(""); setCustomerOrderId(null); setCustomerDraft(null); }
+  function openCustomerOrder(order) { setCustomerOrderId(order.id); setCustomerDraft(order.items.map(item=>({...item}))); }
+  function updateCustomerDraft(index, patch) { setCustomerDraft(old=>old.map((item,i)=>i===index?{...item,...patch}:item)); }
+  function saveCustomerChanges() {
+    if (!customerOrder || !customerDraft) return;
+    if (!customerDraft.length) setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,items:[],status:"سفارش توسط مشتری لغو شد"}:order));
+    else setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,items:customerDraft.map(item=>({...item,unitPrice:null,prepDays:null})),status:"نیازمند بررسی مجدد فروشنده"}:order));
+    setCustomerDraft(null); setCustomerOrderId(null); setNotice("تغییرات سفارش برای فروشنده ارسال شد.");
   }
+
   function acceptCustomerQuote() {
     if (!customerOrder) return;
     setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,status:"پیشنهاد فروشنده توسط مشتری تأیید شد"}:order));
     setCustomerOrderId(null);
     setNotice("پیشنهاد فروشنده تأیید شد.");
   }
-  function removeCustomerItem(index) {
-    if (!customerOrder) return;
-    const items=customerOrder.items.filter((_,i)=>i!==index);
-    setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,items,status:items.length?"نیازمند بررسی مجدد فروشنده":"سفارش توسط مشتری لغو شد"}:order));
-  }
+
 
   if (!role) return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
     <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
@@ -145,15 +145,15 @@ function MainApp() {
         {customerOrder ? <View style={s.cartPanel}>
           <TouchableOpacity onPress={()=>setCustomerOrderId(null)}><Text style={s.link}>← بازگشت به فهرست سفارش‌ها</Text></TouchableOpacity>
           <Text style={s.orderId}>سفارش {customerOrder.id}</Text><Text style={s.orderStatus}>{customerOrder.status}</Text>
-          {customerOrder.items.map((it,i)=><View key={i} style={s.cartProduct}>
+          {(customerDraft || customerOrder.items).map((it,i)=><View key={i} style={s.cartProduct}>
             <View style={s.cartProductInfo}><Text style={s.cartName}>{it.name}</Text><Text style={s.cartQty}>تعداد: {it.qty} {it.unit}</Text>
               {it.unitPrice!=null && <Text style={s.orderItem}>قیمت واحد: {Number(it.unitPrice).toLocaleString("fa-IR")} تومان</Text>}
               {it.prepDays!=null && <Text style={s.orderItem}>زمان آماده‌سازی: {it.prepDays} روز</Text>}
               {it.unitPrice!=null && <Text style={s.orderItem}>جمع این قلم: {(it.unitPrice*it.qty).toLocaleString("fa-IR")} تومان</Text>}
             </View>
             <View style={{alignItems:"center",gap:6}}>
-              <Quantity value={it.qty} onMinus={()=>updateCustomerItem(i,{qty:Math.max(1,it.qty-1)})} onPlus={()=>updateCustomerItem(i,{qty:it.qty+1})}/>
-              <TouchableOpacity onPress={()=>removeCustomerItem(i)}><Text style={{color:"#C04438",fontSize:10,fontWeight:"800"}}>حذف قلم</Text></TouchableOpacity>
+              <Quantity value={it.qty} onMinus={()=>updateCustomerDraft(i,{qty:Math.max(1,it.qty-1)})} onPlus={()=>updateCustomerDraft(i,{qty:it.qty+1})}/>
+              <TouchableOpacity onPress={()=>setCustomerDraft(old=>old.filter((_,idx)=>idx!==i))}><Text style={{color:"#C04438",fontSize:10,fontWeight:"800"}}>حذف قلم</Text></TouchableOpacity>
             </View>
           </View>)}
           {customerOrder.status==="پیشنهاد قیمت و زمان ارسال شد" && customerOrder.items.every(it=>it.unitPrice!=null && it.prepDays!=null) && <>
@@ -161,8 +161,9 @@ function MainApp() {
             <Text style={s.note}>در صورت تغییر تعداد یا حذف هر قلم، سفارش برای قیمت‌گذاری مجدد به فروشنده برمی‌گردد.</Text>
             <Button title="تأیید قیمت و زمان آماده‌سازی" onPress={acceptCustomerQuote}/>
           </>}
-          {customerOrder.status==="نیازمند بررسی مجدد فروشنده" && <Text style={s.note}>تغییرات ثبت شد و سفارش برای بررسی و قیمت‌گذاری مجدد به فروشنده برگشت.</Text>}
-        </View> : orders.length ? orders.map(o=><TouchableOpacity key={o.id} onPress={()=>setCustomerOrderId(o.id)} style={s.order}>
+          {customerOrder.status==="پیشنهاد قیمت و زمان ارسال شد" && <><Button title="ارسال تغییرات برای بررسی فروشنده" onPress={saveCustomerChanges}/><Button title="لغو ویرایش و بازگشت بدون تغییر" secondary onPress={()=>{setCustomerDraft(null);setCustomerOrderId(null);}}/><Text style={s.note}>ویرایش‌ها تا زمان ارسال، پیش‌نویس هستند و سفارش اصلی تغییر نمی‌کند.</Text></>}
+          {customerOrder.status==="نیازمند بررسی مجدد فروشنده" && <Text style={s.note}>تغییرات برای بررسی مجدد فروشنده ارسال شده‌اند.</Text>}
+        </View> : orders.length ? orders.map(o=><TouchableOpacity key={o.id} onPress={()=>openCustomerOrder(o)} style={s.order}>
           <View style={s.section}><Text style={s.orderId}>{o.id}</Text><Text style={s.orderDate}>{o.date}</Text></View><Text style={s.orderStatus}>{o.status}</Text><Text style={s.orderItem}>{o.items.length} قلم کالا · مشاهده جزئیات ←</Text>
         </TouchableOpacity>) : <View style={s.emptyCard}><Text style={s.emptyTitle}>هنوز سفارشی ثبت نکرده‌اید</Text><Text style={s.productDesc}>بعد از انتخاب کالاها، درخواست شما اینجا نمایش داده می‌شود.</Text><Button title="انتخاب محصولات" onPress={()=>go("products")}/></View>}
       </>}
@@ -183,7 +184,7 @@ function MainApp() {
 export default function App(){ return <SafeAreaProvider><MainApp/></SafeAreaProvider>; }
 
 const s=StyleSheet.create({
-  safe:{flex:1,backgroundColor:"#F4F5F6"},
+  safe:{flex:1,backgroundColor:"#F4F5F6",direction:"rtl"},
   header:{backgroundColor:DARK,minHeight:72,paddingHorizontal:16,paddingVertical:10,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
   brandWrap:{alignItems:"flex-end",flexShrink:1},brand:{color:"#fff",fontSize:21,fontWeight:"900",textAlign:"right"},caption:{color:"#C2C7CC",fontSize:10,marginTop:2,textAlign:"right"},
   cartTop:{backgroundColor:"#343B43",borderRadius:12,paddingHorizontal:11,paddingVertical:9,flexDirection:"row",alignItems:"center",gap:8},cartTopText:{color:"#fff",fontSize:11,fontWeight:"700"},topCount:{minWidth:23,height:23,borderRadius:12,backgroundColor:ORANGE,alignItems:"center",justifyContent:"center",paddingHorizontal:5},topCountText:{color:"#fff",fontSize:11,fontWeight:"900"},
