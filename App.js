@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform } from "react-native";
 import { I18nManager, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -31,6 +31,7 @@ function Quantity({ value, onMinus, onPlus }) {
 }
 
 function MainApp() {
+  const sellerScrollRef = useRef(null);
   const [role,setRole] = useState(null);
   const [active,setActive] = useState("home");
   const [query,setQuery] = useState("");
@@ -41,6 +42,7 @@ function MainApp() {
   const [customerOrderId,setCustomerOrderId] = useState(null);
   const [customerDraft,setCustomerDraft] = useState(null);
   const canCustomerRespond = customerOrder?.status === "پیشنهاد قیمت و زمان ارسال شد";
+  const hasDraftChanges = !!customerOrder && !!customerDraft && JSON.stringify(customerDraft)!==JSON.stringify(customerOrder.items);
   const customerOrder = orders.find(order => order.id === customerOrderId) || null;
   const [notice,setNotice] = useState("");
   const cartCount = Object.values(cart).reduce((a,b)=>a+b,0);
@@ -160,7 +162,8 @@ function MainApp() {
           {customerOrder.status==="پیشنهاد قیمت و زمان ارسال شد" && customerOrder.items.every(it=>it.unitPrice!=null && it.prepDays!=null) && <>
             <Text style={s.orderStatus}>مبلغ کل: {customerOrder.items.reduce((sum,it)=>sum+it.unitPrice*it.qty,0).toLocaleString("fa-IR")} تومان</Text>
           </>}
-          {canCustomerRespond && <><Text style={s.note}>در صورت تغییر تعداد یا حذف کالا، پس از ارسال تغییرات، فروشنده پیشنهاد جدیدی ثبت می‌کند.</Text><Button title="تأیید نهایی فاکتور و ثبت سفارش" onPress={acceptCustomerQuote}/><Button title="ارسال تغییرات برای بررسی فروشنده" onPress={saveCustomerChanges}/><Button title="لغو ویرایش و بازگشت بدون تغییر" secondary onPress={()=>{setCustomerDraft(null);setCustomerOrderId(null);}}/><Text style={s.note}>ویرایش‌ها تا زمان ارسال، پیش‌نویس هستند و سفارش اصلی تغییر نمی‌کند.</Text></>}
+          {canCustomerRespond && <><Text style={s.note}>در صورت تغییر تعداد یا حذف کالا، پس از ارسال تغییرات، فروشنده پیشنهاد جدیدی ثبت می‌کند.</Text>{!hasDraftChanges && <Button title="تأیید نهایی فاکتور و ثبت سفارش" onPress={acceptCustomerQuote}/>}
+            {hasDraftChanges && <Text style={s.note}>ابتدا تغییرات را ارسال کنید یا ویرایش را لغو کنید؛ سپس می‌توانید فاکتور نهایی را تأیید کنید.</Text>}{hasDraftChanges && <Button title="ارسال تغییرات برای بررسی فروشنده" onPress={saveCustomerChanges}/>}<Button title="لغو ویرایش و بازگشت بدون تغییر" secondary onPress={()=>{setCustomerDraft(null);setCustomerOrderId(null);}}/><Text style={s.note}>ویرایش‌ها تا زمان ارسال، پیش‌نویس هستند و سفارش اصلی تغییر نمی‌کند.</Text></>}
           {customerOrder.status==="تأیید نهایی مشتری" && <Text style={s.note}>این سفارش توسط شما تأیید نهایی شده است؛ امکان ویرایش آن وجود ندارد.</Text>}
           {customerOrder.status==="نیازمند بررسی مجدد فروشنده" && <Text style={s.note}>تغییرات برای بررسی مجدد فروشنده ارسال شده‌اند؛ تا دریافت پیشنهاد جدید امکان ویرایش وجود ندارد.</Text>}
           {customerOrder.status==="نیازمند بررسی مجدد فروشنده" && <Text style={s.note}>تغییرات برای بررسی مجدد فروشنده ارسال شده‌اند.</Text>}
