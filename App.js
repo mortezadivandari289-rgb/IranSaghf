@@ -25,7 +25,7 @@ const PRODUCTS = [
   { id:"p7", name:"پیچ کناف", category:"عایق و متعلقات", unit:"بسته", description:"پیچ مخصوص نصب پنل گچی" },
   { id:"p8", name:"ابزار برش و نصب", category:"ابزار و تجهیزات", unit:"عدد", description:"ابزار موردنیاز اجرای سقف کاذب" }
 ];
-const TABS = [["home","خانه","⌂"],["products","محصولات","▦"],["orders","سفارش‌ها","▤"],["account","حساب من","●"]];
+const TABS = [["home","خانه","⌂"],["products","محصولات","▦"],["orders","سفارش‌ها","▤"],["tasks","کارتابل","☷"],["account","حساب من","●"]];
 
 function Button({ title, onPress, small=false, secondary=false }) {
   return <TouchableOpacity accessibilityRole="button" onPress={onPress} style={[s.button, small && s.buttonSmall, secondary && s.buttonSecondary]}><Text style={[s.buttonText, secondary && s.buttonSecondaryText]}>{title}</Text></TouchableOpacity>;
@@ -50,6 +50,10 @@ function MainApp() {
   const canCustomerRespond = customerOrder?.status === "پیشنهاد قیمت و زمان ارسال شد";
   const hasDraftChanges = !!customerOrder && !!customerDraft && JSON.stringify(customerDraft)!==JSON.stringify(customerOrder.items);
   const [notice,setNotice] = useState("");
+  const [notifications,setNotifications] = useState([]);
+  const unreadCount = notifications.filter(item=>!item.read && (item.audience==="all" || item.audience==="customer")).length;
+  function addNotification(title,body,audience="all") { setNotifications(old=>[{id:"N-"+Date.now(),title,body,audience,date:new Date().toLocaleString("fa-IR"),read:false},...old]); }
+  function markNotificationsRead(audience="customer") { setNotifications(old=>old.map(item=>(item.audience==="all" || item.audience===audience)?{...item,read:true}:item)); }
   const cartCount = Object.values(cart).reduce((a,b)=>a+b,0);
   const selected = PRODUCTS.filter(p => cart[p.id] > 0);
   const filtered = useMemo(() => PRODUCTS.filter(p => (category==="همه" || p.category===category) && (!query.trim() || (p.name+" "+p.description).includes(query.trim()))), [category,query]);
@@ -60,13 +64,14 @@ function MainApp() {
   function submit() {
     if(!cartCount) { setNotice("ابتدا کالاهای موردنیاز را انتخاب کنید."); return; }
     const order={id:"IS-"+String(orders.length+1).padStart(4,"0"),date:new Date().toLocaleDateString("fa-IR"),items:selected.map(p=>({name:p.name,qty:cart[p.id],unit:p.unit,unitPrice:null,prepDays:null})),status:"در انتظار بررسی فروشنده"};
-    setOrders(old=>[order,...old]); setCart({}); setNotice("درخواست در نسخه آزمایشی ثبت شد."); setActive("orders");
+    setOrders(old=>[order,...old]); addNotification("درخواست سفارش جدید",`سفارش ${order.id} برای بررسی فروشنده ثبت شد.`,"seller"); setCart({}); setNotice("درخواست در نسخه آزمایشی ثبت شد."); setActive("orders");
   }
   function go(screen) { setActive(screen); setNotice(""); setCustomerOrderId(null); setCustomerDraft(null); setCustomerEditing(false); }
   function openCustomerOrder(order) { setCustomerOrderId(order.id); setCustomerDraft(order.items.map(item=>({...item}))); setCustomerEditing(false); }
   function cancelCustomerOrder() {
     if (!customerOrder || customerOrder.status === "تأیید نهایی مشتری") return;
     setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,status:"سفارش توسط مشتری لغو شد"}:order));
+    addNotification("لغو سفارش",`مشتری سفارش ${customerOrder.id} را لغو کرد.`,"seller");
     setCustomerDraft(null); setCustomerEditing(false); setCustomerOrderId(null);
     setNotice("سفارش لغو شد.");
   }
@@ -74,13 +79,14 @@ function MainApp() {
   function saveCustomerChanges() {
     if (!customerOrder || !customerDraft) return;
     if (!customerDraft.length) setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,items:[],status:"سفارش توسط مشتری لغو شد"}:order));
-    else setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,items:customerDraft.map(item=>({...item,unitPrice:null,prepDays:null})),status:"نیازمند بررسی مجدد فروشنده"}:order));
+    else { setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,items:customerDraft.map(item=>({...item,unitPrice:null,prepDays:null})),status:"نیازمند بررسی مجدد فروشنده"}:order)); addNotification("درخواست اصلاح سفارش",`مشتری تغییرات سفارش ${customerOrder.id} را برای بررسی مجدد فرستاد.`,"seller"); }
     setCustomerDraft(null); setCustomerEditing(false); setCustomerOrderId(null); setNotice("تغییرات سفارش برای فروشنده ارسال شد.");
   }
 
   function acceptCustomerQuote() {
     if (!customerOrder) return;
     setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,status:"تأیید نهایی مشتری"}:order));
+    addNotification("فاکتور تأیید شد",`مشتری سفارش ${customerOrder.id} را تأیید نهایی کرد.`,"seller");
     setCustomerOrderId(null); setCustomerDraft(null); setCustomerEditing(false);
     setNotice("پیشنهاد فروشنده تأیید شد.");
   }
@@ -114,7 +120,7 @@ function MainApp() {
     </View>
     <KeyboardAvoidingView style={{flex:1}} behavior="height" keyboardVerticalOffset={0}>
       <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        <SellerPanel orders={orders} onBack={()=>setRole(null)} onUpdateOrder={(id,patch)=>setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order))}/>
+        <SellerPanel orders={orders} notifications={notifications.filter(item=>item.audience==="all"||item.audience==="seller")} onBack={()=>setRole(null)} onUpdateOrder={(id,patch)=>{setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order));if(patch.status==="پیشنهاد قیمت و زمان ارسال شد")addNotification("پیشنهاد قیمت آماده شد",`فروشنده برای سفارش ${id} قیمت و زمان آماده‌سازی ثبت کرد.`,"customer");}}/>
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;
@@ -123,6 +129,7 @@ function MainApp() {
     <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
     <View style={s.header}>
       <View style={s.brandWrap}><Text style={s.brand}>ایران سقف</Text><Text style={s.caption}>سامانه سفارش‌گیری و فروش</Text></View>
+      <TouchableOpacity accessibilityRole="button" style={s.cartTop} onPress={()=>{markNotificationsRead("customer");go("tasks");}}><Text style={s.cartTopText}>اعلان‌ها</Text><View style={s.topCount}><Text style={s.topCountText}>{unreadCount}</Text></View></TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" style={s.cartTop} onPress={()=>go("cart")}><Text style={s.cartTopText}>سبد سفارش</Text><View style={s.topCount}><Text style={s.topCountText}>{cartCount}</Text></View></TouchableOpacity>
     </View>
 
@@ -194,6 +201,20 @@ function MainApp() {
         </TouchableOpacity>) : <View style={s.emptyCard}><Text style={s.emptyTitle}>هنوز سفارشی ثبت نکرده‌اید</Text><Text style={s.productDesc}>بعد از انتخاب کالاها، درخواست شما اینجا نمایش داده می‌شود.</Text><Button title="انتخاب محصولات" onPress={()=>go("products")}/></View>}
       </>}
 
+      {active==="tasks" && <>
+        <Text style={s.heading}>کارتابل و اعلان‌ها</Text>
+        <Text style={s.sub}>کارهای نیازمند اقدام و آخرین تغییرات سفارش‌های شما در این بخش جمع شده‌اند.</Text>
+        <View style={s.cartPanel}>
+          <Text style={s.sectionTitle}>کارهای نیازمند اقدام</Text>
+          {orders.filter(o=>o.status==="پیشنهاد قیمت و زمان ارسال شد").map(o=><TouchableOpacity key={o.id} style={s.order} onPress={()=>{openCustomerOrder(o);setActive("orders");}}><Text style={s.orderId}>{o.id}</Text><Text style={s.orderStatus}>بررسی قیمت و تأیید فاکتور</Text><Text style={s.orderItem}>پیشنهاد فروشنده آماده پاسخ‌گویی است ←</Text></TouchableOpacity>)}
+          {orders.filter(o=>o.status==="در انتظار بررسی فروشنده"||o.status==="نیازمند بررسی مجدد فروشنده").map(o=><View key={o.id} style={s.order}><Text style={s.orderId}>{o.id}</Text><Text style={s.orderStatus}>{o.status}</Text><Text style={s.orderItem}>منتظر بررسی فروشنده</Text></View>)}
+          {!orders.some(o=>o.status==="پیشنهاد قیمت و زمان ارسال شد"||o.status==="در انتظار بررسی فروشنده"||o.status==="نیازمند بررسی مجدد فروشنده") && <Text style={s.note}>در حال حاضر کار بازی برای پیگیری وجود ندارد.</Text>}
+        </View>
+        <View style={s.cartPanel}>
+          <View style={s.section}><Text style={s.sectionTitle}>آخرین اعلان‌ها</Text><TouchableOpacity onPress={()=>markNotificationsRead("customer")}><Text style={s.link}>علامت‌گذاری همه به‌عنوان خوانده‌شده</Text></TouchableOpacity></View>
+          {notifications.filter(n=>n.audience==="all"||n.audience==="customer").length ? notifications.filter(n=>n.audience==="all"||n.audience==="customer").map(n=><View key={n.id} style={s.order}><Text style={s.orderId}>{n.title}</Text><Text style={s.orderItem}>{n.body}</Text><Text style={s.orderDate}>{n.date}{n.read?" · خوانده‌شده":" · جدید"}</Text></View>) : <Text style={s.note}>هنوز اعلانی ثبت نشده است.</Text>}
+        </View>
+      </>}
       {active==="account" && <><Text style={s.heading}>حساب کاربری مشتری</Text><Text style={s.sub}>ورود یا ثبت‌نام مشتریان ایران سقف</Text><AuthScreen/><Button title="بازگشت به انتخاب فضای آزمایشی" secondary onPress={()=>setRole(null)}/></>}
       {!!notice && <TouchableOpacity onPress={()=>setNotice("")} style={s.notice}><Text style={s.noticeText}>{notice}  ×</Text></TouchableOpacity>}
     </ScrollView>
