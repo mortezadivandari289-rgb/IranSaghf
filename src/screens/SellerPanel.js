@@ -15,7 +15,7 @@ export default function SellerPanel({ orders, onBack, onUpdateOrder }) {
   const selectedOrder = useMemo(() => orders.find(order => order.id === selectedId) || null, [orders, selectedId]);
   const pending = orders.filter(order => order.status === "در انتظار بررسی فروشنده" || order.status === "نیازمند بررسی مجدد فروشنده");
   const quoted = orders.filter(order => order.status === "پیشنهاد قیمت و زمان ارسال شد");
-  const completed = orders.filter(order => order.status !== "در انتظار بررسی فروشنده" && order.status !== "پیشنهاد قیمت و زمان ارسال شد");
+  const completed = orders.filter(order => order.status !== "در انتظار بررسی فروشنده" && order.status !== "نیازمند بررسی مجدد فروشنده" && order.status !== "پیشنهاد قیمت و زمان ارسال شد");
 
   function sendQuote() {
     if (!selectedOrder) return;
@@ -71,11 +71,11 @@ export default function SellerPanel({ orders, onBack, onUpdateOrder }) {
 }
 
 const s=StyleSheet.create({
- wrap:{paddingBottom:18},top:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:12},kicker:{fontSize:10,color:ORANGE,textAlign:"right",fontWeight:"800"},title:{fontSize:22,color:DARK,fontWeight:"900",textAlign:"right",marginTop:3},
+ wrap:{paddingBottom:18,direction:"rtl"},top:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:12},kicker:{fontSize:10,color:ORANGE,textAlign:"right",fontWeight:"800"},title:{fontSize:22,color:DARK,fontWeight:"900",textAlign:"right",marginTop:3},
  demo:{backgroundColor:"#FFF1E7",borderRadius:11,padding:11,marginBottom:14},demoText:{color:"#8B4A1D",fontSize:10,lineHeight:18,textAlign:"right"},
  action:{minHeight:43,backgroundColor:ORANGE,borderRadius:10,alignItems:"center",justifyContent:"center",paddingHorizontal:12,marginTop:8},actionText:{color:"#fff",fontWeight:"800",fontSize:11},secondary:{backgroundColor:"#EEF0F2"},secondaryText:{color:DARK},disabled:{opacity:.5},
  stats:{flexDirection:"row",gap:8},stat:{flex:1,backgroundColor:"#fff",borderRadius:12,paddingVertical:13,alignItems:"center",borderWidth:1,borderColor:"#E7E9EB"},statNumber:{fontSize:21,color:ORANGE,fontWeight:"900"},statLabel:{fontSize:9,color:"#68717A",marginTop:4},
  section:{fontSize:14,color:DARK,fontWeight:"900",textAlign:"right",marginTop:20,marginBottom:9},order:{backgroundColor:"#fff",borderRadius:13,borderWidth:1,borderColor:"#E7E9EB",padding:13,marginBottom:9},orderHead:{flexDirection:"row",justifyContent:"space-between"},orderId:{fontSize:12,color:DARK,fontWeight:"900"},date:{fontSize:10,color:"#89919A"},status:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:8},muted:{fontSize:10,color:"#78828B",textAlign:"right",marginTop:5,lineHeight:17},open:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:10},
  empty:{backgroundColor:"#fff",borderRadius:13,padding:18,alignItems:"center"},emptyTitle:{fontSize:13,color:DARK,fontWeight:"800"},
- detail:{backgroundColor:"#fff",borderRadius:14,padding:14,borderWidth:1,borderColor:"#E7E9EB"},back:{color:ORANGE,textAlign:"right",fontSize:11,fontWeight:"800"},detailTitle:{fontSize:17,color:DARK,fontWeight:"900",textAlign:"right",marginTop:14},item:{borderTopWidth:1,borderTopColor:"#EEF0F2",paddingTop:12,marginTop:12},itemName:{fontSize:12,color:DARK,fontWeight:"800",textAlign:"right",marginBottom:8},fieldLabel:{fontSize:10,color:"#59636D",textAlign:"right",marginTop:8,marginBottom:5},input:{height:44,borderWidth:1,borderColor:"#E0E4E7",borderRadius:9,paddingHorizontal:10,color:DARK,textAlign:"right",backgroundColor:"#FAFBFC"},help:{fontSize:10,color:"#7B858E",textAlign:"right",lineHeight:18,marginTop:9}
+ detail:{backgroundColor:"#fff",borderRadius:14,padding:14,borderWidth:1,borderColor:"#E7E9EB"},back:{color:ORANGE,textAlign:"right",fontSize:11,fontWeight:"800"},detailTitle:{fontSize:17,color:DARK,fontWeight:"900",textAlign:"right",marginTop:14},item:{borderTopWidth:1,borderTopColor:"#EEF0F2",paddingTop:12,marginTop:12},itemName:{fontSize:12,color:DARK,fontWeight:"800",textAlign:"right",marginBottom:8},fieldLabel:{fontSize:10,color:"#59636D",textAlign:"right",marginTop:8,marginBottom:5},input:{height:44,borderWidth:1,borderColor:"#E0E4E7",borderRadius:9,paddingHorizontal:10,color:DARK,textAlign:"right",writingDirection:"rtl",backgroundColor:"#FAFBFC"},help:{fontSize:10,color:"#7B858E",textAlign:"right",lineHeight:18,marginTop:9}
 });
