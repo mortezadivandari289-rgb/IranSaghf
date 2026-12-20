@@ -98,7 +98,7 @@ function MainApp() {
       <View style={s.brandWrap}><Text style={s.brand}>ایران سقف</Text><Text style={s.caption}>محیط مدیریت فروشگاه</Text></View>
       <TouchableOpacity style={s.cartTop} onPress={()=>setRole(null)}><Text style={s.cartTopText}>خروج از پنل</Text></TouchableOpacity>
     </View>
-    <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==="ios"?"padding":"height"} keyboardVerticalOffset={0}>
+    <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==="ios"?"padding":undefined} keyboardVerticalOffset={0}>
       <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <SellerPanel orders={orders} onBack={()=>setRole(null)} onUpdateOrder={(id,patch)=>setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order))}/>
       </ScrollView>
