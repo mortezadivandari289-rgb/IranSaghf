@@ -11,7 +11,7 @@ function Action({ title, onPress, secondary=false, disabled=false }) {
   return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.action, secondary && s.secondary, disabled && s.disabled]}><Text style={[s.actionText, secondary && s.secondaryText]}>{title}</Text></TouchableOpacity>;
 }
 
-export default function SellerPanel({ orders, onBack, onUpdateOrder, onInputFocus }) {
+export default function SellerPanel({ orders, notifications=[], onBack, onUpdateOrder, onInputFocus }) {
   const [selectedId, setSelectedId] = useState(null);
   const [prices, setPrices] = useState({});
   const [days, setDays] = useState({});
@@ -19,6 +19,7 @@ export default function SellerPanel({ orders, onBack, onUpdateOrder, onInputFocu
   const pending = orders.filter(order => order.status === "در انتظار بررسی فروشنده" || order.status === "نیازمند بررسی مجدد فروشنده");
   const quoted = orders.filter(order => order.status === "پیشنهاد قیمت و زمان ارسال شد");
   const completed = orders.filter(order => order.status !== "در انتظار بررسی فروشنده" && order.status !== "نیازمند بررسی مجدد فروشنده" && order.status !== "پیشنهاد قیمت و زمان ارسال شد");
+  const approved = orders.filter(order=>order.status==="تأیید نهایی مشتری");
 
   function sendQuote() {
     if (!selectedOrder) return;
@@ -75,7 +76,10 @@ export default function SellerPanel({ orders, onBack, onUpdateOrder, onInputFocu
         <Text style={s.muted}>{order.items.length} قلم کالا · {order.items.reduce((sum,item)=>sum+item.qty,0)} عدد/واحد</Text>
         <Text style={s.open}>بررسی سفارش ←</Text>
       </TouchableOpacity>) : <View style={s.empty}><Text style={s.emptyTitle}>سفارش جدیدی وجود ندارد</Text><Text style={s.muted}>درخواست‌های ثبت‌شده مشتریان در این بخش نمایش داده می‌شوند.</Text></View>}
-      {!!quoted.length && <><Text style={s.section}>پیشنهادهای ارسال‌شده</Text>{quoted.map(order=><View key={order.id} style={s.order}><Text style={s.orderId}>{order.id}</Text><Text style={s.status}>منتظر پاسخ مشتری</Text></View>)}</>}
+      {!!quoted.length && <><Text style={s.section}>کارتابل: منتظر پاسخ مشتری</Text>{quoted.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}><Text style={s.orderId}>{order.id}</Text><Text style={s.status}>منتظر تأیید یا درخواست اصلاح مشتری</Text><Text style={s.open}>مشاهده پیشنهاد ←</Text></TouchableOpacity>)}</>}
+      {!!approved.length && <><Text style={s.section}>کارتابل: سفارش‌های تأییدشده</Text>{approved.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}><Text style={s.orderId}>{order.id}</Text><Text style={s.status}>تأیید نهایی مشتری · آماده پیگیری اجرا/تحویل</Text><Text style={s.open}>مشاهده جزئیات قطعی ←</Text></TouchableOpacity>)}</>}
+      <Text style={s.section}>آخرین اعلان‌ها</Text>
+      {notifications.length ? notifications.slice(0,8).map(n=><View key={n.id} style={s.order}><Text style={s.orderId}>{n.title}</Text><Text style={s.muted}>{n.body}</Text><Text style={s.date}>{n.date}</Text></View>) : <View style={s.empty}><Text style={s.muted}>هنوز اعلانی ثبت نشده است.</Text></View>}
       {!!completed.length && <><Text style={s.section}>سایر سفارش‌ها</Text>{completed.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}><Text style={s.orderId}>{order.id}</Text><Text style={s.muted}>{order.status}</Text><Text style={s.open}>مشاهده جزئیات سفارش ←</Text></TouchableOpacity>)}</>}
     </>}
   </View>;
