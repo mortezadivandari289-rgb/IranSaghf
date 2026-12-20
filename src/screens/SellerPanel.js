@@ -35,7 +35,7 @@ export default function SellerPanel({ orders, onBack, onUpdateOrder }) {
         <Text style={s.kicker}>فضای مدیریت فروشگاه</Text>
         <Text style={s.title}>پنل فروشنده</Text>
       </View>
-      <Action title="بازگشت به مشتری" secondary onPress={onBack}/>
+      <Action title="خروج از پنل فروشنده" secondary onPress={onBack}/>
     </View>
     <View style={s.demo}><Text style={s.demoText}>نسخه آزمایشی محلی: دسترسی این صفحه هنوز احراز هویت مدیریتی واقعی ندارد و سفارش‌ها بین دستگاه‌ها همگام نمی‌شوند.</Text></View>
     {selectedOrder ? <View style={s.detail}>
