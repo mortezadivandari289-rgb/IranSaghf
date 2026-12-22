@@ -120,7 +120,7 @@ function MainApp() {
     </View>
     <KeyboardAvoidingView style={{flex:1}} behavior="height" keyboardVerticalOffset={0}>
       <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        <SellerPanel orders={orders} notifications={notifications.filter(item=>item.audience==="all"||item.audience==="seller")} onBack={()=>setRole(null)} onUpdateOrder={(id,patch)=>{setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order));if(patch.status==="پیشنهاد قیمت و زمان ارسال شد")addNotification("پیشنهاد قیمت آماده شد",`فروشنده برای سفارش ${id} قیمت و زمان آماده‌سازی ثبت کرد.`,"customer");}}/>
+        <SellerPanel orders={orders} products={PRODUCTS} notifications={notifications.filter(item=>item.audience==="all"||item.audience==="seller")} onBack={()=>setRole(null)} onUpdateOrder={(id,patch)=>{setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order));if(patch.status==="پیشنهاد قیمت و زمان ارسال شد")addNotification("پیشنهاد قیمت آماده شد",`فروشنده برای سفارش ${id} قیمت و زمان آماده‌سازی ثبت کرد.`,"customer");}}/>
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;
