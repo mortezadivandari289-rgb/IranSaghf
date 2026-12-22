@@ -12,7 +12,7 @@ function Action({ title, onPress, secondary=false, disabled=false }) {
   return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.action, secondary && s.secondary, disabled && s.disabled]}><Text style={[s.actionText, secondary && s.secondaryText]}>{title}</Text></TouchableOpacity>;
 }
 
-export default function SellerPanel({ orders, notifications=[], products=[], onBack, onUpdateOrder, onInputFocus }) {
+export default function SellerPanel({ orders, notifications=[], products=[], onUpdateProducts=()=>{}, onBack, onUpdateOrder, onInputFocus }) {
   const [selectedId, setSelectedId] = useState(null);
   const [prices, setPrices] = useState({});
   const [days, setDays] = useState({});
@@ -45,6 +45,8 @@ export default function SellerPanel({ orders, notifications=[], products=[], onB
     ]).catch(() => {});
   }, [inventory, stockHistory, inventoryLoaded]);
   const [inventoryMode, setInventoryMode] = useState("all");
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [productSearch, setProductSearch] = useState("");
   const selectedOrder = useMemo(() => orders.find(order => order.id === selectedId) || null, [orders, selectedId]);
   const pending = orders.filter(order => order.status === "در انتظار بررسی فروشنده" || order.status === "نیازمند بررسی مجدد فروشنده");
   const quoted = orders.filter(order => order.status === "پیشنهاد قیمت و زمان ارسال شد");
@@ -108,6 +110,32 @@ export default function SellerPanel({ orders, notifications=[], products=[], onB
       </TouchableOpacity>) : <View style={s.empty}><Text style={s.emptyTitle}>سفارش جدیدی وجود ندارد</Text><Text style={s.muted}>درخواست‌های ثبت‌شده مشتریان در این بخش نمایش داده می‌شوند.</Text></View>}
       {!!quoted.length && <><Text style={s.section}>کارتابل: منتظر پاسخ مشتری</Text>{quoted.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}><Text style={s.orderId}>{order.id}</Text><Text style={s.status}>منتظر تأیید یا درخواست اصلاح مشتری</Text><Text style={s.open}>مشاهده پیشنهاد ←</Text></TouchableOpacity>)}</>}
       {!!approved.length && <><Text style={s.section}>کارتابل: سفارش‌های تأییدشده</Text>{approved.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}><Text style={s.orderId}>{order.id}</Text><Text style={s.status}>تأیید نهایی مشتری · آماده پیگیری اجرا/تحویل</Text><Text style={s.open}>مشاهده جزئیات قطعی ←</Text></TouchableOpacity>)}</>}
+      <Text style={s.section}>مدیریت و ویرایش کالاها</Text>
+      <View style={s.demo}><Text style={s.demoText}>اطلاعات کالاها قابل ویرایش است و تغییرات روی همین دستگاه ذخیره می‌شود. می‌توانید کالا اضافه یا حذف کنید؛ نام، کد، گروه، واحد و توضیحات هر کالا قابل تغییر است.</Text></View>
+      {editingProduct ? <View style={s.detail}>
+        <Text style={s.detailTitle}>{editingProduct.id ? "ویرایش کالا" : "افزودن کالای جدید"}</Text>
+        {[[ "name","نام کالا" ],[ "code","کد کالا" ],[ "category","گروه اصلی / فرعی" ],[ "unit","واحد فروش" ],[ "description","مشخصات و توضیحات" ]].map(([key,label])=><View key={key}>
+          <Text style={s.fieldLabel}>{label}</Text>
+          <TextInput value={editingProduct[key]||""} onChangeText={v=>setEditingProduct(old=>({...old,[key]:v}))} placeholder={label} placeholderTextColor="#8A929A" style={s.input}/>
+        </View>)}
+        <Action title="ذخیره تغییرات کالا" onPress={()=>{
+          if(!editingProduct.name?.trim()) return;
+          if(editingProduct.id) onUpdateProducts(old=>old.map(p=>p.id===editingProduct.id?{...editingProduct,name:editingProduct.name.trim()}:p));
+          else onUpdateProducts(old=>[{...editingProduct,id:"custom-"+Date.now()},...old]);
+          setEditingProduct(null);
+        }}/>
+        <Action title="انصراف" secondary onPress={()=>setEditingProduct(null)}/>
+      </View> : <>
+        <TextInput value={productSearch} onChangeText={setProductSearch} placeholder="جستجوی کالا برای ویرایش..." placeholderTextColor="#8A929A" style={s.input}/>
+        <Action title="افزودن کالای جدید" onPress={()=>setEditingProduct({name:"",code:"",category:"",unit:"",description:""})}/>
+        {products.filter(p=>(p.name+" "+(p.code||"")+" "+(p.category||"")).toLowerCase().includes(productSearch.trim().toLowerCase())).map(product=><View key={product.id} style={s.inventoryRow}>
+          <Text style={s.inventoryName}>{product.name}</Text><Text style={s.inventoryCode}>کد: {product.code||"ثبت‌نشده"} · {product.category||"بدون گروه"}</Text>
+          <View style={s.inventoryEdit}>
+            <Action title="ویرایش" onPress={()=>setEditingProduct({...product})}/>
+            <Action title="حذف کالا" secondary onPress={()=>onUpdateProducts(old=>old.filter(p=>p.id!==product.id))}/>
+          </View>
+        </View>)}
+      </>}
       <Text style={s.section}>مدیریت موجودی انبار</Text>
       <View style={s.demo}><Text style={s.demoText}>موجودی همه کالاها در شروع «ثبت‌نشده» است. عدد صفر فقط زمانی ثبت می‌شود که واقعاً موجودی صفر باشد. این اطلاعات فعلاً روی همین دستگاه آزمایشی نگهداری می‌شود.</Text></View>
       <TextInput value={inventoryQuery} onChangeText={setInventoryQuery} placeholder="جستجوی نام کالا..." placeholderTextColor="#8A929A" style={s.input}/>
