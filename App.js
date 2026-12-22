@@ -26,6 +26,21 @@ function Quantity({ value, onMinus, onPlus }) {
   return <View style={s.qtyRow}><TouchableOpacity accessibilityRole="button" accessibilityLabel="کاهش تعداد" style={s.qtyBtn} onPress={onMinus}><Text style={s.qtyBtnText}>−</Text></TouchableOpacity><Text style={s.qtyValue}>{value}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="افزایش تعداد" style={s.qtyBtn} onPress={onPlus}><Text style={s.qtyBtnText}>+</Text></TouchableOpacity></View>;
 }
 
+const ProductCard = React.memo(function ProductCard({ p, layout, quantity, onQty }) {
+  return <View style={[s.product, layout === "list" && s.productRow]}>
+    <TouchableOpacity activeOpacity={0.85} onPress={() => onQty(p.id, 1)} style={[s.visual, layout === "list" && s.visualList]} accessibilityRole="button" accessibilityLabel={`افزودن ${p.name} به سبد سفارش`}>
+      <View style={s.visualFrame}><Text style={s.visualIcon}>▧</Text><Text style={s.visualHint}>برای افزودن لمس کنید</Text></View>
+    </TouchableOpacity>
+    <View style={s.productInfo}>
+      <Text style={s.productCategory}>{p.mainCategory || p.category}{p.subCategory ? " · " + p.subCategory : ""}</Text>
+      <Text style={s.productName}>{p.name}</Text>
+      {!!p.description && <Text style={s.productDesc}>{p.description}</Text>}
+      {!!p.unit && <Text style={s.unit}>{p.unit}</Text>}
+      {quantity > 0 ? <Quantity value={quantity} onMinus={() => onQty(p.id, -1)} onPlus={() => onQty(p.id, 1)} /> : <Button title="افزودن به سفارش" small onPress={() => onQty(p.id, 1)} />}
+    </View>
+  </View>;
+});
+
 function MainApp() {
   const sellerScrollRef = useRef(null);
   const [role,setRole] = useState(null);
@@ -83,6 +98,9 @@ function MainApp() {
   function qty(id,delta) {
     setCart(old => { const next={...old}; const value=(next[id]||0)+delta; if(value<=0) delete next[id]; else next[id]=value; return next; });
   }
+  const handleProductQty = React.useCallback((id, delta) => {
+    setCart(old => { const next={...old}; const value=(next[id]||0)+delta; if(value<=0) delete next[id]; else next[id]=value; return next; });
+  }, []);
   function submit() {
     if(!cartCount) { setNotice("ابتدا کالاهای موردنیاز را انتخاب کنید."); return; }
     const order={id:"IS-"+String(orders.length+1).padStart(4,"0"),date:new Date().toLocaleDateString("fa-IR"),items:selected.map(p=>({name:p.name,qty:cart[p.id],unit:p.unit,unitPrice:null,prepDays:null})),status:"در انتظار بررسی فروشنده"};
@@ -196,11 +214,7 @@ function MainApp() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>{CATEGORIES.map(c=><TouchableOpacity key={c} onPress={()=>{setCategory(c);setSubCategory("همه");}} style={[s.chip,category===c&&s.chipOn]}><Text style={[s.chipText,category===c&&s.chipTextOn]}>{c}</Text></TouchableOpacity>)}</ScrollView>
         {category!=="همه" && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>{["همه زیرگروه‌ها",...Array.from(new Set(products.filter(p=>(p.mainCategory||p.category)===category).map(p=>p.subCategory).filter(Boolean)))].map(sub=><TouchableOpacity key={sub} onPress={()=>setSubCategory(sub==="همه زیرگروه‌ها"?"همه":sub)} style={[s.chip,(subCategory===sub || (sub==="همه زیرگروه‌ها"&&subCategory==="همه"))&&s.chipOn]}><Text style={[s.chipText,(subCategory===sub || (sub==="همه زیرگروه‌ها"&&subCategory==="همه"))&&s.chipTextOn]}>{sub}</Text></TouchableOpacity>)}</ScrollView>}
         <View style={s.section}><Text style={s.sectionTitle}>{filtered.length} کالا</Text><View style={s.layoutSwitch}><TouchableOpacity onPress={()=>setLayout("grid")}><Text style={[s.layoutText,layout==="grid"&&s.on]}>▦ تصویری</Text></TouchableOpacity><TouchableOpacity onPress={()=>setLayout("list")}><Text style={[s.layoutText,layout==="list"&&s.on]}>☷ فهرستی</Text></TouchableOpacity></View></View>
-        <View style={layout==="grid"?s.productGrid:s.productList}>{filtered.map(p=><View key={p.id} style={[s.product,layout==="list"&&s.productRow]}>
-          <TouchableOpacity activeOpacity={0.85} onPress={()=>qty(p.id,1)} style={[s.visual,layout==="list"&&s.visualList]} accessibilityRole="button" accessibilityLabel={`افزودن ${p.name} به سبد سفارش`}><View style={s.visualFrame}><Text style={s.visualIcon}>▧</Text><Text style={s.visualHint}>برای افزودن لمس کنید</Text></View></TouchableOpacity>
-          <View style={s.productInfo}><Text style={s.productCategory}>{p.mainCategory||p.category}{p.subCategory ? " · "+p.subCategory : ""}</Text><Text style={s.productName}>{p.name}</Text>{!!p.description && <Text style={s.productDesc}>{p.description}</Text>}{!!p.unit && <Text style={s.unit}>{p.unit}</Text>}
-            {cart[p.id] ? <Quantity value={cart[p.id]} onMinus={()=>qty(p.id,-1)} onPlus={()=>qty(p.id,1)}/> : <Button title="افزودن به سفارش" small onPress={()=>qty(p.id,1)}/>}
-          </View></View>)}</View>
+        <View style={layout==="grid"?s.productGrid:s.productList}>{filtered.map(p=><ProductCard key={p.id} p={p} layout={layout} quantity={cart[p.id]||0} onQty={handleProductQty}/>)}</View>
         {!filtered.length && <Text style={s.empty}>کالایی با این مشخصات پیدا نشد.</Text>}
       </>}
 
