@@ -167,7 +167,7 @@ function MainApp() {
     </View>
     <KeyboardAvoidingView style={{flex:1}} behavior="height" keyboardVerticalOffset={0}>
       <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        <SellerPanel adminAuthenticated={adminSession?.user?.role === "admin"} orders={orders} products={products} onUpdateProducts={setProducts} notifications={notifications.filter(item=>item.audience==="all"||item.audience==="seller")} onBack={leaveSeller} onUpdateOrder={(id,patch)=>{setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order));if(patch.status==="پیشنهاد قیمت و زمان ارسال شد")addNotification("پیشنهاد قیمت آماده شد",`فروشنده برای سفارش ${id} قیمت و زمان آماده‌سازی ثبت کرد.`,"customer");}}/>
+        <SellerPanel adminAuthenticated={adminSession?.user?.role === "admin"} adminSession={adminSession} orders={orders} products={products} onUpdateProducts={setProducts} notifications={notifications.filter(item=>item.audience==="all"||item.audience==="seller")} onBack={leaveSeller} onUpdateOrder={(id,patch)=>{setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order));if(patch.status==="پیشنهاد قیمت و زمان ارسال شد")addNotification("پیشنهاد قیمت آماده شد",`فروشنده برای سفارش ${id} قیمت و زمان آماده‌سازی ثبت کرد.`,"customer");}}/>
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;
