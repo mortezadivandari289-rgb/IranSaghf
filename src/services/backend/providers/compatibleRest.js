@@ -1,4 +1,16 @@
-const joinUrl = (baseUrl, path) => `${baseUrl.replace(/\\/+$/, "")}/${path.replace(/^\\/+/, "")}`;
+function trimEnd(value) {
+  let result = value;
+  while (result.endsWith("/")) result = result.slice(0, -1);
+  return result;
+}
+
+function trimStart(value) {
+  let result = value;
+  while (result.startsWith("/")) result = result.slice(1);
+  return result;
+}
+
+const joinUrl = (baseUrl, path) => `${trimEnd(baseUrl)}/${trimStart(path)}`;
 
 export const compatibleRestProvider = {
   id: "compatible-rest",
