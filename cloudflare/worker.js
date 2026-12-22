@@ -5,6 +5,11 @@ const encoder = new TextEncoder();
 function json(data, status = 200, headers = {}) {
   return Response.json(data, { status, headers });
 }
+function addHeaders(response, extraHeaders) {
+  const merged = new Headers(response.headers);
+  for (const [key, value] of Object.entries(extraHeaders)) merged.set(key, value);
+  return new Response(response.body, { status: response.status, headers: merged });
+}
 function randomHex(bytes = 32) {
   const value = new Uint8Array(bytes);
   crypto.getRandomValues(value);
@@ -142,7 +147,8 @@ async function handleBootstrap(request, env) {
   if (fullName.length < 2 || fullName.length > 100 || !validPassword(body.password)) return json({ ok: false, error: "invalid_input", message: "نام یا رمز عبور معتبر نیست." }, 400);
   const id = crypto.randomUUID();
   const hash = await passwordHash(body.password);
-  await env.DB.prepare("INSERT INTO admins (id, phone, password_hash, full_name, role) VALUES (?, ?, ?, ?, 'admin')").bind(id, phone, hash, fullName).run();
+  const inserted = await env.DB.prepare("INSERT INTO admins (id, phone, password_hash, full_name, role) SELECT ?, ?, ?, ?, 'admin' WHERE NOT EXISTS (SELECT 1 FROM admins)").bind(id, phone, hash, fullName).run();
+  if (Number(inserted.meta?.changes || 0) !== 1) return json({ ok: false, error: "bootstrap_closed", message: "مدیر اولیه قبلاً ایجاد شده است." }, 409);
   await env.DB.prepare("INSERT INTO audit_log (id, actor_id, actor_role, action, entity_type, entity_id) VALUES (?, ?, 'system', 'admin_bootstrapped', 'admin', ?)").bind(crypto.randomUUID(), id, id).run();
   const session = await issueSession(env, id, "admin");
   return json({ ok: true, token: session.token, expiresAt: session.expiresAt, user: { id, phone, fullName, role: "admin", adminRole: "admin" } }, 201);
@@ -167,10 +173,10 @@ export default {
         const migration = await env.DB.prepare("SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1").first();
         return json({ ok: true, service: "iran-saghf-api", apiVersion: 1, schemaVersion: migration?.version || null }, 200, headers);
       }
-      if (url.pathname === "/v1/auth/customer/register" && request.method === "POST") return await handleRegister(request, env);
-      if (url.pathname === "/v1/auth/customer/login" && request.method === "POST") return await handleLogin(request, env, "customer");
-      if (url.pathname === "/v1/auth/admin/login" && request.method === "POST") return await handleLogin(request, env, "admin");
-      if (url.pathname === "/v1/auth/admin/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
+      if (url.pathname === "/v1/auth/customer/register" && request.method === "POST") return addHeaders(await handleRegister(request, env), headers);
+      if (url.pathname === "/v1/auth/customer/login" && request.method === "POST") return addHeaders(await handleLogin(request, env, "customer"), headers);
+      if (url.pathname === "/v1/auth/admin/login" && request.method === "POST") return addHeaders(await handleLogin(request, env, "admin"), headers);
+      if (url.pathname === "/v1/auth/admin/bootstrap" && request.method === "POST") return addHeaders(await handleBootstrap(request, env), headers);
       if (url.pathname === "/v1/auth/me" && request.method === "GET") {
         const auth = await authenticate(request, env);
         return auth ? json({ ok: true, user: auth.user }, 200, headers) : json({ ok: false, error: "unauthorized" }, 401, headers);
