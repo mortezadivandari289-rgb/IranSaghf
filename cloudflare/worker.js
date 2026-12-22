@@ -136,6 +136,10 @@ async function handleLogin(request, env, userType) {
     .bind(crypto.randomUUID(), user.id, userType, userType, user.id).run();
   return json({ ok: true, token: session.token, expiresAt: session.expiresAt, user: { id: user.id, phone: user.phone, fullName: user.full_name, role: userType, ...(userType === "customer" ? { phoneVerified: false } : { adminRole: user.role }) } });
 }
+async function handleBootstrapStatus(env) {
+  const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM admins").first();
+  return json({ ok: true, available: Boolean(env.ADMIN_BOOTSTRAP_KEY) && Number(count?.total || 0) === 0 });
+}
 async function handleBootstrap(request, env) {
   if (!env.ADMIN_BOOTSTRAP_KEY) return json({ ok: false, error: "bootstrap_not_configured", message: "راه‌اندازی اولیه مدیر هنوز توسط مالک سامانه تنظیم نشده است." }, 503);
   const provided = request.headers.get("x-bootstrap-key") || "";
@@ -180,6 +184,7 @@ export default {
       if (url.pathname === "/v1/auth/customer/register" && request.method === "POST") return addHeaders(await handleRegister(request, env), headers);
       if (url.pathname === "/v1/auth/customer/login" && request.method === "POST") return addHeaders(await handleLogin(request, env, "customer"), headers);
       if (url.pathname === "/v1/auth/admin/login" && request.method === "POST") return addHeaders(await handleLogin(request, env, "admin"), headers);
+      if (url.pathname === "/v1/auth/admin/bootstrap-status" && request.method === "GET") return addHeaders(await handleBootstrapStatus(env), headers);
       if (url.pathname === "/v1/auth/admin/bootstrap" && request.method === "POST") return addHeaders(await handleBootstrap(request, env), headers);
       if (url.pathname === "/v1/auth/me" && request.method === "GET") {
         const auth = await authenticate(request, env);
