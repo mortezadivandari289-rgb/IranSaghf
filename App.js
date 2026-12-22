@@ -1,4 +1,5 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { KeyboardAvoidingView, Platform } from "react-native";
 import { I18nManager, ScrollView, StatusBar, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -37,6 +38,10 @@ function Quantity({ value, onMinus, onPlus }) {
 function MainApp() {
   const sellerScrollRef = useRef(null);
   const [role,setRole] = useState(null);
+  const [products,setProducts] = useState(PRODUCTS);
+  const [productsLoaded,setProductsLoaded] = useState(false);
+  useEffect(()=>{ let active=true; AsyncStorage.getItem("iran-saghf.products.v1").then(raw=>{ if(active && raw){ const saved=JSON.parse(raw); if(Array.isArray(saved)) setProducts(saved); } }).catch(()=>{}).finally(()=>{if(active)setProductsLoaded(true);}); return ()=>{active=false;}; },[]);
+  useEffect(()=>{ if(productsLoaded) AsyncStorage.setItem("iran-saghf.products.v1",JSON.stringify(products)).catch(()=>{}); },[products,productsLoaded]);
   const [active,setActive] = useState("home");
   const [query,setQuery] = useState("");
   const [category,setCategory] = useState("همه");
@@ -55,8 +60,8 @@ function MainApp() {
   function addNotification(title,body,audience="all") { setNotifications(old=>[{id:"N-"+Date.now(),title,body,audience,date:new Date().toLocaleString("fa-IR"),read:false},...old]); }
   function markNotificationsRead(audience="customer") { setNotifications(old=>old.map(item=>(item.audience==="all" || item.audience===audience)?{...item,read:true}:item)); }
   const cartCount = Object.values(cart).reduce((a,b)=>a+b,0);
-  const selected = PRODUCTS.filter(p => cart[p.id] > 0);
-  const filtered = useMemo(() => PRODUCTS.filter(p => (category==="همه" || p.category===category) && (!query.trim() || (p.name+" "+p.description).includes(query.trim()))), [category,query]);
+  const selected = products.filter(p => cart[p.id] > 0);
+  const filtered = useMemo(() => products.filter(p => (category==="همه" || p.category===category) && (!query.trim() || (p.name+" "+p.description).includes(query.trim()))), [products,category,query]);
 
   function qty(id,delta) {
     setCart(old => { const next={...old}; const value=(next[id]||0)+delta; if(value<=0) delete next[id]; else next[id]=value; return next; });
@@ -120,7 +125,7 @@ function MainApp() {
     </View>
     <KeyboardAvoidingView style={{flex:1}} behavior="height" keyboardVerticalOffset={0}>
       <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        <SellerPanel orders={orders} products={PRODUCTS} notifications={notifications.filter(item=>item.audience==="all"||item.audience==="seller")} onBack={()=>setRole(null)} onUpdateOrder={(id,patch)=>{setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order));if(patch.status==="پیشنهاد قیمت و زمان ارسال شد")addNotification("پیشنهاد قیمت آماده شد",`فروشنده برای سفارش ${id} قیمت و زمان آماده‌سازی ثبت کرد.`,"customer");}}/>
+        <SellerPanel orders={orders} products={products} onUpdateProducts={setProducts} notifications={notifications.filter(item=>item.audience==="all"||item.audience==="seller")} onBack={()=>setRole(null)} onUpdateOrder={(id,patch)=>{setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order));if(patch.status==="پیشنهاد قیمت و زمان ارسال شد")addNotification("پیشنهاد قیمت آماده شد",`فروشنده برای سفارش ${id} قیمت و زمان آماده‌سازی ثبت کرد.`,"customer");}}/>
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;
