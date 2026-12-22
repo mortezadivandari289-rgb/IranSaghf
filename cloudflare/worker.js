@@ -1,35 +1,189 @@
+const SESSION_DAYS = 30;
+const PBKDF2_ITERATIONS = 210000;
+const encoder = new TextEncoder();
+
+function json(data, status = 200, headers = {}) {
+  return Response.json(data, { status, headers });
+}
+function randomHex(bytes = 32) {
+  const value = new Uint8Array(bytes);
+  crypto.getRandomValues(value);
+  return [...value].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function hexToBytes(hex) {
+  return new Uint8Array((hex.match(/.{2}/g) || []).map((part) => parseInt(part, 16)));
+}
+async function sha256(value) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function constantTimeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+async function passwordHash(password, salt = randomHex(16)) {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: hexToBytes(salt), iterations: PBKDF2_ITERATIONS }, key, 256);
+  const digest = [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${salt}$${digest}`;
+}
+async function verifyPassword(password, stored) {
+  if (typeof stored !== "string") return false;
+  const [scheme, iterations, salt, expected] = stored.split("$");
+  if (scheme !== "pbkdf2" || Number(iterations) !== PBKDF2_ITERATIONS || !salt || !expected) return false;
+  const actual = await passwordHash(password, salt);
+  return constantTimeEqual(actual.split("$")[3], expected);
+}
+function normalizePhone(input) {
+  const digits = String(input || "").replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+  let phone = digits.replace(/[\s()-]/g, "");
+  if (phone.startsWith("0098")) phone = `+${phone.slice(2)}`;
+  if (phone.startsWith("98")) phone = `+${phone}`;
+  if (phone.startsWith("09") && phone.length === 11) phone = `+98${phone.slice(1)}`;
+  if (phone.startsWith("9") && phone.length === 10) phone = `+98${phone}`;
+  if (!/^\+[1-9]\d{7,14}$/.test(phone)) throw new Error("شماره موبایل معتبر نیست.");
+  return phone;
+}
+function validPassword(password) {
+  return typeof password === "string" && password.length >= 8 && password.length <= 128;
+}
+async function readBody(request) {
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > 8192) throw new Error("حجم درخواست بیش از حد مجاز است.");
+  const body = await request.json();
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("درخواست نامعتبر است.");
+  return body;
+}
+async function isRateLimited(env, subject, ip) {
+  const row = await env.DB.prepare("SELECT COUNT(*) AS total FROM auth_attempts WHERE subject = ? AND ip = ? AND created_at >= datetime('now', '-15 minutes')").bind(subject, ip).first();
+  return Number(row?.total || 0) >= 5;
+}
+async function recordFailure(env, subject, ip) {
+  await env.DB.prepare("INSERT INTO auth_attempts (id, subject, ip) VALUES (?, ?, ?)").bind(crypto.randomUUID(), subject, ip).run();
+}
+async function issueSession(env, userId, userType) {
+  const token = randomHex(32);
+  const tokenHash = await sha256(token);
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
+  await env.DB.prepare("INSERT INTO auth_sessions (id, user_id, user_type, token_hash, expires_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(crypto.randomUUID(), userId, userType, tokenHash, expiresAt).run();
+  return { token, expiresAt };
+}
+async function authenticate(request, env) {
+  const header = request.headers.get("authorization") || "";
+  const match = header.match(/^Bearer ([a-f0-9]{64})$/i);
+  if (!match) return null;
+  const tokenHash = await sha256(match[1]);
+  const session = await env.DB.prepare("SELECT id, user_id, user_type FROM auth_sessions WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > datetime('now')").bind(tokenHash).first();
+  if (!session) return null;
+  const table = session.user_type === "admin" ? "admins" : "customers";
+  const user = await env.DB.prepare(`SELECT id, phone, full_name, is_active FROM ${table} WHERE id = ?`).bind(session.user_id).first();
+  if (!user || !user.is_active) return null;
+  return { sessionId: session.id, user: { id: user.id, phone: user.phone, fullName: user.full_name, role: session.user_type === "admin" ? "admin" : "customer" } };
+}
+async function handleRegister(request, env) {
+  const body = await readBody(request);
+  const phone = normalizePhone(body.phone);
+  const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
+  if (fullName.length < 2 || fullName.length > 100) return json({ ok: false, error: "invalid_name", message: "نام و نام خانوادگی را درست وارد کنید." }, 400);
+  if (!validPassword(body.password)) return json({ ok: false, error: "invalid_password", message: "رمز عبور باید بین ۸ تا ۱۲۸ کاراکتر باشد." }, 400);
+  const existing = await env.DB.prepare("SELECT id FROM customers WHERE phone = ?").bind(phone).first();
+  if (existing) return json({ ok: false, error: "account_exists", message: "برای این شماره قبلاً حساب ساخته شده است." }, 409);
+  const id = crypto.randomUUID();
+  const hash = await passwordHash(body.password);
+  try {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO customers (id, phone, password_hash, full_name, email, address, phone_verified) VALUES (?, ?, ?, ?, ?, ?, 0)")
+        .bind(id, phone, hash, fullName, typeof body.email === "string" ? body.email.trim().slice(0, 254) || null : null, typeof body.address === "string" ? body.address.trim().slice(0, 1000) || null : null),
+      env.DB.prepare("INSERT INTO notifications (id, audience, title, body) VALUES (?, 'admin', ?, ?)")
+        .bind(crypto.randomUUID(), "مشتری جدید", `ثبت‌نام مشتری جدید: ${fullName} - ${phone}`),
+      env.DB.prepare("INSERT INTO audit_log (id, actor_id, actor_role, action, entity_type, entity_id) VALUES (?, ?, 'customer', 'customer_registered', 'customer', ?)")
+        .bind(crypto.randomUUID(), id, id),
+    ]);
+  } catch (error) {
+    if (String(error).includes("UNIQUE")) return json({ ok: false, error: "account_exists", message: "برای این شماره قبلاً حساب ساخته شده است." }, 409);
+    throw error;
+  }
+  const session = await issueSession(env, id, "customer");
+  return json({ ok: true, token: session.token, expiresAt: session.expiresAt, user: { id, phone, fullName, role: "customer", phoneVerified: false } }, 201);
+}
+async function handleLogin(request, env, userType) {
+  const body = await readBody(request);
+  const phone = normalizePhone(body.phone);
+  if (!validPassword(body.password)) return json({ ok: false, error: "invalid_credentials", message: "شماره موبایل یا رمز عبور اشتباه است." }, 401);
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const subject = `${userType}:${phone}`;
+  if (await isRateLimited(env, subject, ip)) return json({ ok: false, error: "rate_limited", message: "تلاش‌های ورود بیش از حد مجاز است. ۱۵ دقیقه دیگر دوباره تلاش کنید." }, 429);
+  const table = userType === "admin" ? "admins" : "customers";
+  const user = await env.DB.prepare(`SELECT id, phone, password_hash, full_name, is_active, role FROM ${table} WHERE phone = ?`).bind(phone).first();
+  const valid = user && user.is_active && await verifyPassword(body.password, user.password_hash);
+  if (!valid) {
+    await recordFailure(env, subject, ip);
+    return json({ ok: false, error: "invalid_credentials", message: "شماره موبایل یا رمز عبور اشتباه است." }, 401);
+  }
+  const session = await issueSession(env, user.id, userType);
+  await env.DB.prepare("INSERT INTO audit_log (id, actor_id, actor_role, action, entity_type, entity_id) VALUES (?, ?, ?, 'login', ?, ?)")
+    .bind(crypto.randomUUID(), user.id, userType, userType, user.id).run();
+  return json({ ok: true, token: session.token, expiresAt: session.expiresAt, user: { id: user.id, phone: user.phone, fullName: user.full_name, role: userType, ...(userType === "customer" ? { phoneVerified: false } : { adminRole: user.role }) } });
+}
+async function handleBootstrap(request, env) {
+  if (!env.ADMIN_BOOTSTRAP_KEY) return json({ ok: false, error: "bootstrap_not_configured", message: "راه‌اندازی اولیه مدیر هنوز توسط مالک سامانه تنظیم نشده است." }, 503);
+  const provided = request.headers.get("x-bootstrap-key") || "";
+  const suppliedHash = await sha256(provided);
+  const expectedHash = await sha256(env.ADMIN_BOOTSTRAP_KEY);
+  if (!constantTimeEqual(suppliedHash, expectedHash)) return json({ ok: false, error: "unauthorized", message: "مجوز راه‌اندازی معتبر نیست." }, 401);
+  const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM admins").first();
+  if (Number(count?.total || 0) > 0) return json({ ok: false, error: "bootstrap_closed", message: "مدیر اولیه قبلاً ایجاد شده است." }, 409);
+  const body = await readBody(request);
+  const phone = normalizePhone(body.phone);
+  const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
+  if (fullName.length < 2 || fullName.length > 100 || !validPassword(body.password)) return json({ ok: false, error: "invalid_input", message: "نام یا رمز عبور معتبر نیست." }, 400);
+  const id = crypto.randomUUID();
+  const hash = await passwordHash(body.password);
+  await env.DB.prepare("INSERT INTO admins (id, phone, password_hash, full_name, role) VALUES (?, ?, ?, ?, 'admin')").bind(id, phone, hash, fullName).run();
+  await env.DB.prepare("INSERT INTO audit_log (id, actor_id, actor_role, action, entity_type, entity_id) VALUES (?, ?, 'system', 'admin_bootstrapped', 'admin', ?)").bind(crypto.randomUUID(), id, id).run();
+  const session = await issueSession(env, id, "admin");
+  return json({ ok: true, token: session.token, expiresAt: session.expiresAt, user: { id, phone, fullName, role: "admin", adminRole: "admin" } }, 201);
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const origin = request.headers.get("Origin") || "*";
+    const origin = request.headers.get("Origin");
     const headers = {
       "content-type": "application/json; charset=utf-8",
-      "access-control-allow-origin": origin,
-      "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-      "access-control-allow-headers": "content-type,authorization",
+      "access-control-allow-origin": origin || "*",
+      "access-control-allow-methods": "GET,POST,OPTIONS",
+      "access-control-allow-headers": "content-type,authorization,x-bootstrap-key",
+      "access-control-max-age": "86400",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
       vary: "Origin",
     };
-
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers });
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+    try {
+      if (url.pathname === "/v1/health" && request.method === "GET") {
+        const migration = await env.DB.prepare("SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1").first();
+        return json({ ok: true, service: "iran-saghf-api", apiVersion: 1, schemaVersion: migration?.version || null }, 200, headers);
+      }
+      if (url.pathname === "/v1/auth/customer/register" && request.method === "POST") return await handleRegister(request, env);
+      if (url.pathname === "/v1/auth/customer/login" && request.method === "POST") return await handleLogin(request, env, "customer");
+      if (url.pathname === "/v1/auth/admin/login" && request.method === "POST") return await handleLogin(request, env, "admin");
+      if (url.pathname === "/v1/auth/admin/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
+      if (url.pathname === "/v1/auth/me" && request.method === "GET") {
+        const auth = await authenticate(request, env);
+        return auth ? json({ ok: true, user: auth.user }, 200, headers) : json({ ok: false, error: "unauthorized" }, 401, headers);
+      }
+      if (url.pathname === "/v1/auth/logout" && request.method === "POST") {
+        const auth = await authenticate(request, env);
+        if (!auth) return json({ ok: false, error: "unauthorized" }, 401, headers);
+        await env.DB.prepare("UPDATE auth_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE id = ?").bind(auth.sessionId).run();
+        return json({ ok: true }, 200, headers);
+      }
+      return json({ ok: false, error: "not_found", message: "مسیر درخواستی وجود ندارد." }, 404, headers);
+    } catch (error) {
+      return json({ ok: false, error: "server_error", message: "انجام درخواست ممکن نشد." }, 500, headers);
     }
-
-    if (url.pathname === "/v1/health" && request.method === "GET") {
-      const migration = await env.DB
-        .prepare("SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1")
-        .first();
-      return Response.json({
-        ok: true,
-        service: "iran-saghf-api",
-        apiVersion: 1,
-        schemaVersion: migration?.version || null,
-      }, { headers });
-    }
-
-    return Response.json({
-      ok: false,
-      error: "not_implemented",
-      message: "API endpoint is not available yet.",
-    }, { status: 404, headers });
   },
 };
