@@ -30,7 +30,9 @@ async function request(path, { method = "GET", body, token } = {}) {
   });
   const payload = await response.json().catch(() => null);
   if (!response.ok || payload?.ok !== true) {
-    throw new Error(payload?.message || "ارتباط با سامانه انجام نشد. دوباره تلاش کنید.");
+    const error = new Error(payload?.message || "ارتباط با سامانه انجام نشد. دوباره تلاش کنید.");
+    error.status = response.status;
+    throw error;
   }
   return payload;
 }
@@ -79,8 +81,10 @@ export async function getCurrentSession() {
   try {
     const payload = await request("/v1/auth/me", { token });
     return { token, user: payload.user };
-  } catch {
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
+  } catch (error) {
+    if (error?.status === 401 || error?.status === 403) {
+      await SecureStore.deleteItemAsync(TOKEN_KEY);
+    }
     return null;
   }
 }
