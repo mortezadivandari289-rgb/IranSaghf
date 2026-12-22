@@ -11,6 +11,8 @@
 - `GET /v1/auth/admin/bootstrap-status`
 - `POST /v1/auth/admin/bootstrap` (one-time, requires the Worker secret `ADMIN_BOOTSTRAP_KEY`)
 - `POST /v1/auth/admin/login`
+- `POST /v1/auth/admin/create` (owner-only manager creation)
+- `POST /v1/auth/admin/transfer-ownership` (owner-only, password re-authentication; revokes old owner's sessions)
 - `POST /v1/auth/customer/register`
 - `POST /v1/auth/customer/login`
 - `GET /v1/auth/me`
@@ -24,7 +26,7 @@ Passwords are hashed in the Worker using PBKDF2-SHA-256. Session tokens are rand
 2. Add a **Secret** named `ADMIN_BOOTSTRAP_KEY` with a long random value (at least 32 random bytes; do not use a normal password).
 3. Redeploy the Worker after adding the secret if Cloudflare asks.
 4. Open the app's seller panel. The one-time “راه‌اندازی اولین مدیر سامانه” action appears while no administrator exists.
-5. Enter the secret, the owner's phone number, full name, and a strong password. The endpoint closes permanently after the first administrator is created.
+5. Enter the secret, the owner's phone number, full name, and a strong password. The endpoint closes permanently after the first administrator is created. The first account is the owner. The owner can create manager accounts and transfer ownership from the app's seller panel. After transfer, the previous owner's sessions are revoked. Never share the bootstrap secret in chat or source control.
 
 Never put this secret in GitHub, source code, or a normal text variable. Do not share it in chat.
 
