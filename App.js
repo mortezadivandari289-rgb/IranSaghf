@@ -15,17 +15,7 @@ function TextInput({ style, ...props }) { return <NativeTextInput {...props} sty
 
 const ORANGE = "#F07824";
 const DARK = "#20252B";
-const CATEGORIES = ["همه", "کناف", "تایل سقفی", "عایق و متعلقات", "ابزار و تجهیزات"];
-const PRODUCTS = [
-  { id:"p1", name:"پنل گچی ساده", category:"کناف", unit:"هر برگ", description:"پنل گچی مناسب اجرای دیوار و سقف کاذب" },
-  { id:"p2", name:"پنل گچی مقاوم در برابر رطوبت", category:"کناف", unit:"هر برگ", description:"مناسب فضاهای دارای رطوبت" },
-  { id:"p3", name:"پروفیل سازه F47", category:"کناف", unit:"شاخه", description:"سازه فلزی زیرسازی سقف کاذب" },
-  { id:"p4", name:"تایل سقفی ۶۰×۶۰", category:"تایل سقفی", unit:"هر عدد", description:"تایل سقفی با ابعاد ۶۰ در ۶۰" },
-  { id:"p5", name:"تایل PVC", category:"تایل سقفی", unit:"هر عدد", description:"تایل دکوراتیو PVC" },
-  { id:"p6", name:"عایق پشم سنگ", category:"عایق و متعلقات", unit:"بسته", description:"عایق حرارتی و صوتی" },
-  { id:"p7", name:"پیچ کناف", category:"عایق و متعلقات", unit:"بسته", description:"پیچ مخصوص نصب پنل گچی" },
-  { id:"p8", name:"ابزار برش و نصب", category:"ابزار و تجهیزات", unit:"عدد", description:"ابزار موردنیاز اجرای سقف کاذب" }
-];
+import PRODUCTS, { CATEGORIES } from "./src/data/products";
 const TABS = [["home","خانه","⌂"],["products","محصولات","▦"],["orders","سفارش‌ها","▤"],["tasks","کارتابل","☷"],["account","حساب من","●"]];
 
 function Button({ title, onPress, small=false, secondary=false }) {
@@ -40,7 +30,7 @@ function MainApp() {
   const [role,setRole] = useState(null);
   const [products,setProducts] = useState(PRODUCTS);
   const [productsLoaded,setProductsLoaded] = useState(false);
-  useEffect(()=>{ let active=true; AsyncStorage.getItem("iran-saghf.products.v1").then(raw=>{ if(active && raw){ const saved=JSON.parse(raw); if(Array.isArray(saved)) setProducts(saved); } }).catch(()=>{}).finally(()=>{if(active)setProductsLoaded(true);}); return ()=>{active=false;}; },[]);
+  useEffect(()=>{ let active=true; AsyncStorage.getItem("iran-saghf.products.v1").then(raw=>{ if(active && raw){ const saved=JSON.parse(raw); if(Array.isArray(saved) && !(saved.length===8 && saved.every(p=>String(p.id).startsWith("p")))) setProducts(saved); } }).catch(()=>{}).finally(()=>{if(active)setProductsLoaded(true);}); return ()=>{active=false;}; },[]);
   useEffect(()=>{ if(productsLoaded) AsyncStorage.setItem("iran-saghf.products.v1",JSON.stringify(products)).catch(()=>{}); },[products,productsLoaded]);
   const [active,setActive] = useState("home");
   const [query,setQuery] = useState("");
@@ -61,7 +51,7 @@ function MainApp() {
   function markNotificationsRead(audience="customer") { setNotifications(old=>old.map(item=>(item.audience==="all" || item.audience===audience)?{...item,read:true}:item)); }
   const cartCount = Object.values(cart).reduce((a,b)=>a+b,0);
   const selected = products.filter(p => cart[p.id] > 0);
-  const filtered = useMemo(() => products.filter(p => (category==="همه" || p.category===category) && (!query.trim() || (p.name+" "+p.description).includes(query.trim()))), [products,category,query]);
+  const filtered = useMemo(() => products.filter(p => (category==="همه" || (p.mainCategory||p.category)===category) && (!query.trim() || [p.name,p.code,p.mainCategory,p.subCategory,p.category,p.description].filter(Boolean).join(" ").toLowerCase().includes(query.trim().toLowerCase()))), [products,category,query]);
 
   function qty(id,delta) {
     setCart(old => { const next={...old}; const value=(next[id]||0)+delta; if(value<=0) delete next[id]; else next[id]=value; return next; });
@@ -145,17 +135,17 @@ function MainApp() {
         <View style={s.hero}><Text style={s.eyebrow}>ثبت سفارش آسان</Text><Text style={s.heroTitle}>هر آنچه برای سقف کاذب نیاز دارید</Text><Text style={s.heroText}>محصولات را انتخاب کنید؛ فروشگاه پس از بررسی، قیمت و زمان آماده‌سازی را اعلام می‌کند.</Text><Button title="مشاهده محصولات" onPress={()=>go("products")}/></View>
         <View style={s.section}><Text style={s.sectionTitle}>دسته‌بندی محصولات</Text><TouchableOpacity onPress={()=>go("products")}><Text style={s.link}>همه محصولات</Text></TouchableOpacity></View>
         <View style={s.categories}>{CATEGORIES.slice(1).map((c,i)=><TouchableOpacity key={c} style={s.categoryCard} onPress={()=>{setCategory(c);go("products");}}><Text style={s.categorySymbol}>{["▦","▤","◈","⚒"][i]}</Text><Text style={s.categoryName}>{c}</Text><Text style={s.categoryHint}>مشاهده کالاها ←</Text></TouchableOpacity>)}</View>
-        <Text style={s.note}>اطلاعات کالاها در این مرحله نمونه‌ای است و هنوز فهرست واقعی فروشگاه وارد نشده است.</Text>
+        <Text style={s.note}>فهرست کالاهای فروشگاه با گروه‌بندی اصلی و فرعی ثبت شده است.</Text>
       </>}
 
       {active==="products" && <>
         <Text style={s.heading}>محصولات</Text><Text style={s.sub}>کالاهای موردنیاز را به سبد سفارش اضافه کنید.</Text>
-        <TextInput value={query} onChangeText={setQuery} placeholder="جستجوی نام کالا..." placeholderTextColor="#8A929A" style={s.input} textAlign="right"/>
+        <TextInput value={query} onChangeText={setQuery} placeholder="جستجوی نام، کد یا گروه کالا..." placeholderTextColor="#8A929A" style={s.input} textAlign="right"/>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>{CATEGORIES.map(c=><TouchableOpacity key={c} onPress={()=>setCategory(c)} style={[s.chip,category===c&&s.chipOn]}><Text style={[s.chipText,category===c&&s.chipTextOn]}>{c}</Text></TouchableOpacity>)}</ScrollView>
         <View style={s.section}><Text style={s.sectionTitle}>{filtered.length} کالا</Text><View style={s.layoutSwitch}><TouchableOpacity onPress={()=>setLayout("grid")}><Text style={[s.layoutText,layout==="grid"&&s.on]}>▦ تصویری</Text></TouchableOpacity><TouchableOpacity onPress={()=>setLayout("list")}><Text style={[s.layoutText,layout==="list"&&s.on]}>☷ فهرستی</Text></TouchableOpacity></View></View>
         <View style={layout==="grid"?s.productGrid:s.productList}>{filtered.map(p=><View key={p.id} style={[s.product,layout==="list"&&s.productRow]}>
           <TouchableOpacity activeOpacity={0.85} onPress={()=>qty(p.id,1)} style={[s.visual,layout==="list"&&s.visualList]} accessibilityRole="button" accessibilityLabel={`افزودن ${p.name} به سبد سفارش`}><View style={s.visualFrame}><Text style={s.visualIcon}>▧</Text><Text style={s.visualHint}>برای افزودن لمس کنید</Text></View></TouchableOpacity>
-          <View style={s.productInfo}><Text style={s.productCategory}>{p.category}</Text><Text style={s.productName}>{p.name}</Text><Text style={s.productDesc}>{p.description}</Text><Text style={s.unit}>{p.unit}</Text>
+          <View style={s.productInfo}><Text style={s.productCategory}>{p.mainCategory||p.category}{p.subCategory ? " · "+p.subCategory : ""}</Text><Text style={s.productName}>{p.name}</Text>{!!p.description && <Text style={s.productDesc}>{p.description}</Text>}{!!p.unit && <Text style={s.unit}>{p.unit}</Text>}
             {cart[p.id] ? <Quantity value={cart[p.id]} onMinus={()=>qty(p.id,-1)} onPlus={()=>qty(p.id,1)}/> : <Button title="افزودن به سفارش" small onPress={()=>qty(p.id,1)}/>}
           </View></View>)}</View>
         {!filtered.length && <Text style={s.empty}>کالایی با این مشخصات پیدا نشد.</Text>}
