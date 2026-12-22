@@ -47,6 +47,29 @@ function MainApp() {
   const hasDraftChanges = !!customerOrder && !!customerDraft && JSON.stringify(customerDraft)!==JSON.stringify(customerOrder.items);
   const [notice,setNotice] = useState("");
   const [notifications,setNotifications] = useState([]);
+  const [workflowDataLoaded,setWorkflowDataLoaded] = useState(false);
+  useEffect(()=>{
+    let active=true;
+    AsyncStorage.multiGet(["iran-saghf.cart.v1","iran-saghf.orders.v1","iran-saghf.notifications.v1"])
+      .then(entries=>{
+        if(!active) return;
+        const saved=Object.fromEntries(entries);
+        if(saved["iran-saghf.cart.v1"]) setCart(JSON.parse(saved["iran-saghf.cart.v1"]));
+        if(saved["iran-saghf.orders.v1"]) setOrders(JSON.parse(saved["iran-saghf.orders.v1"]));
+        if(saved["iran-saghf.notifications.v1"]) setNotifications(JSON.parse(saved["iran-saghf.notifications.v1"]));
+      })
+      .catch(()=>{})
+      .finally(()=>{if(active)setWorkflowDataLoaded(true);});
+    return ()=>{active=false;};
+  },[]);
+  useEffect(()=>{
+    if(!workflowDataLoaded) return;
+    AsyncStorage.multiSet([
+      ["iran-saghf.cart.v1",JSON.stringify(cart)],
+      ["iran-saghf.orders.v1",JSON.stringify(orders)],
+      ["iran-saghf.notifications.v1",JSON.stringify(notifications)]
+    ]).catch(()=>{});
+  },[cart,orders,notifications,workflowDataLoaded]);
   const unreadCount = notifications.filter(item=>!item.read && (item.audience==="all" || item.audience==="customer")).length;
   function addNotification(title,body,audience="all") { setNotifications(old=>[{id:"N-"+Date.now(),title,body,audience,date:new Date().toLocaleString("fa-IR"),read:false},...old]); }
   function markNotificationsRead(audience="customer") { setNotifications(old=>old.map(item=>(item.audience==="all" || item.audience===audience)?{...item,read:true}:item)); }
