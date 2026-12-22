@@ -11,10 +11,15 @@ function Action({ title, onPress, secondary=false, disabled=false }) {
   return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.action, secondary && s.secondary, disabled && s.disabled]}><Text style={[s.actionText, secondary && s.secondaryText]}>{title}</Text></TouchableOpacity>;
 }
 
-export default function SellerPanel({ orders, notifications=[], onBack, onUpdateOrder, onInputFocus }) {
+export default function SellerPanel({ orders, notifications=[], products=[], onBack, onUpdateOrder, onInputFocus }) {
   const [selectedId, setSelectedId] = useState(null);
   const [prices, setPrices] = useState({});
   const [days, setDays] = useState({});
+  const [inventory, setInventory] = useState({});
+  const [stockInputs, setStockInputs] = useState({});
+  const [stockHistory, setStockHistory] = useState([]);
+  const [inventoryQuery, setInventoryQuery] = useState("");
+  const [inventoryMode, setInventoryMode] = useState("all");
   const selectedOrder = useMemo(() => orders.find(order => order.id === selectedId) || null, [orders, selectedId]);
   const pending = orders.filter(order => order.status === "در انتظار بررسی فروشنده" || order.status === "نیازمند بررسی مجدد فروشنده");
   const quoted = orders.filter(order => order.status === "پیشنهاد قیمت و زمان ارسال شد");
@@ -78,6 +83,37 @@ export default function SellerPanel({ orders, notifications=[], onBack, onUpdate
       </TouchableOpacity>) : <View style={s.empty}><Text style={s.emptyTitle}>سفارش جدیدی وجود ندارد</Text><Text style={s.muted}>درخواست‌های ثبت‌شده مشتریان در این بخش نمایش داده می‌شوند.</Text></View>}
       {!!quoted.length && <><Text style={s.section}>کارتابل: منتظر پاسخ مشتری</Text>{quoted.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}><Text style={s.orderId}>{order.id}</Text><Text style={s.status}>منتظر تأیید یا درخواست اصلاح مشتری</Text><Text style={s.open}>مشاهده پیشنهاد ←</Text></TouchableOpacity>)}</>}
       {!!approved.length && <><Text style={s.section}>کارتابل: سفارش‌های تأییدشده</Text>{approved.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}><Text style={s.orderId}>{order.id}</Text><Text style={s.status}>تأیید نهایی مشتری · آماده پیگیری اجرا/تحویل</Text><Text style={s.open}>مشاهده جزئیات قطعی ←</Text></TouchableOpacity>)}</>}
+      <Text style={s.section}>مدیریت موجودی انبار</Text>
+      <View style={s.demo}><Text style={s.demoText}>موجودی همه کالاها در شروع «ثبت‌نشده» است. عدد صفر فقط زمانی ثبت می‌شود که واقعاً موجودی صفر باشد. این اطلاعات فعلاً روی همین دستگاه آزمایشی نگهداری می‌شود.</Text></View>
+      <TextInput value={inventoryQuery} onChangeText={setInventoryQuery} placeholder="جستجوی نام کالا..." placeholderTextColor="#8A929A" style={s.input}/>
+      <View style={s.inventoryFilters}>
+        {[[ "all","همه" ],[ "unregistered","ثبت‌نشده" ],[ "low","کم‌موجود" ]].map(([key,label])=><TouchableOpacity key={key} onPress={()=>setInventoryMode(key)} style={[s.inventoryFilter,inventoryMode===key&&s.inventoryFilterOn]}><Text style={[s.inventoryFilterText,inventoryMode===key&&s.inventoryFilterTextOn]}>{label}</Text></TouchableOpacity>)}
+      </View>
+      {(products||[]).filter(product=>{
+        const value=inventory[product.id];
+        const match=product.name.toLowerCase().includes(inventoryQuery.trim().toLowerCase());
+        return match && (inventoryMode==="all" || (inventoryMode==="unregistered" && value===undefined) || (inventoryMode==="low" && value!==undefined && value<=5));
+      }).map(product=>{
+        const value=inventory[product.id];
+        return <View key={product.id} style={s.inventoryRow}>
+          <View style={s.inventoryHead}><Text style={s.inventoryName}>{product.name}</Text><Text style={s.inventoryCode}>{product.code ? "کد: "+product.code : product.category}</Text></View>
+          <Text style={s.inventoryValue}>{value===undefined ? "موجودی: ثبت‌نشده" : "موجودی ثبت‌شده: "+Number(value).toLocaleString("fa-IR")+" "+(product.unit||"واحد")}</Text>
+          <View style={s.inventoryEdit}>
+            <TextInput value={stockInputs[product.id]??""} onChangeText={v=>setStockInputs(old=>({...old,[product.id]:v.replace(/[^0-9]/g,"")}))} keyboardType="number-pad" placeholder="مقدار جدید موجودی" placeholderTextColor="#8A929A" style={[s.input,{flex:1,height:42}]}/>
+            <TouchableOpacity style={s.inventorySave} onPress={()=>{
+              const raw=stockInputs[product.id];
+              if(raw===undefined || raw.trim()==="") return;
+              const next=Math.max(0,Number(raw));
+              const previous=inventory[product.id];
+              setInventory(old=>({...old,[product.id]:next}));
+              setStockHistory(old=>[{id:Date.now(),name:product.name,from:previous===undefined?"ثبت‌نشده":String(previous),to:String(next),date:new Date().toLocaleString("fa-IR")},...old]);
+              setStockInputs(old=>({...old,[product.id]:""}));
+            }}><Text style={s.inventorySaveText}>ثبت موجودی</Text></TouchableOpacity>
+          </View>
+        </View>;
+      })}
+      {!(products||[]).length && <View style={s.empty}><Text style={s.muted}>فهرست کالاها هنوز بارگذاری نشده است.</Text></View>}
+      {!!stockHistory.length && <><Text style={s.section}>سوابق تغییر موجودی</Text>{stockHistory.slice(0,12).map(item=><View key={item.id} style={s.order}><Text style={s.orderId}>{item.name}</Text><Text style={s.muted}>از {item.from} به {item.to}</Text><Text style={s.date}>{item.date}</Text></View>)}</>}
       <Text style={s.section}>آخرین اعلان‌ها</Text>
       {notifications.length ? notifications.slice(0,8).map(n=><View key={n.id} style={s.order}><Text style={s.orderId}>{n.title}</Text><Text style={s.muted}>{n.body}</Text><Text style={s.date}>{n.date}</Text></View>) : <View style={s.empty}><Text style={s.muted}>هنوز اعلانی ثبت نشده است.</Text></View>}
       {!!completed.length && <><Text style={s.section}>سایر سفارش‌ها</Text>{completed.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}><Text style={s.orderId}>{order.id}</Text><Text style={s.muted}>{order.status}</Text><Text style={s.open}>مشاهده جزئیات سفارش ←</Text></TouchableOpacity>)}</>}
@@ -92,5 +128,6 @@ const s=StyleSheet.create({
  stats:{flexDirection:"row",gap:8},stat:{flex:1,backgroundColor:"#fff",borderRadius:12,paddingVertical:13,alignItems:"center",borderWidth:1,borderColor:"#E7E9EB"},statNumber:{fontSize:21,color:ORANGE,fontWeight:"900"},statLabel:{fontSize:9,color:"#68717A",marginTop:4},
  section:{fontSize:14,color:DARK,fontWeight:"900",textAlign:"right",marginTop:20,marginBottom:9},order:{backgroundColor:"#fff",borderRadius:13,borderWidth:1,borderColor:"#E7E9EB",padding:13,marginBottom:9},orderHead:{flexDirection:"row",justifyContent:"space-between"},orderId:{fontSize:12,color:DARK,fontWeight:"900"},date:{fontSize:10,color:"#89919A"},status:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:8},muted:{fontSize:10,color:"#78828B",textAlign:"right",marginTop:5,lineHeight:17},open:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:10},
  empty:{backgroundColor:"#fff",borderRadius:13,padding:18,alignItems:"center"},emptyTitle:{fontSize:13,color:DARK,fontWeight:"800"},
+ inventoryFilters:{flexDirection:"row",gap:7,marginTop:10,marginBottom:10,flexWrap:"wrap"},inventoryFilter:{paddingHorizontal:12,paddingVertical:8,borderRadius:18,backgroundColor:"#fff",borderWidth:1,borderColor:"#E2E5E8"},inventoryFilterOn:{backgroundColor:DARK,borderColor:DARK},inventoryFilterText:{fontSize:10,color:"#68717A"},inventoryFilterTextOn:{color:"#fff",fontWeight:"800"},inventoryRow:{backgroundColor:"#fff",borderRadius:12,borderWidth:1,borderColor:"#E7E9EB",padding:12,marginTop:8},inventoryHead:{alignItems:"flex-end"},inventoryName:{fontSize:12,color:DARK,fontWeight:"900",textAlign:"right"},inventoryCode:{fontSize:9,color:"#89919A",marginTop:3},inventoryValue:{fontSize:10,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:8},inventoryEdit:{flexDirection:"row",alignItems:"center",gap:8,marginTop:8},inventorySave:{minHeight:42,backgroundColor:ORANGE,borderRadius:9,paddingHorizontal:11,alignItems:"center",justifyContent:"center"},inventorySaveText:{color:"#fff",fontSize:10,fontWeight:"800"},
  detail:{backgroundColor:"#fff",borderRadius:14,padding:14,borderWidth:1,borderColor:"#E7E9EB"},back:{color:ORANGE,textAlign:"right",fontSize:11,fontWeight:"800"},detailTitle:{fontSize:17,color:DARK,fontWeight:"900",textAlign:"right",marginTop:14},item:{borderTopWidth:1,borderTopColor:"#EEF0F2",paddingTop:12,marginTop:12},itemName:{fontSize:12,color:DARK,fontWeight:"800",textAlign:"right",marginBottom:8},fieldLabel:{fontSize:10,color:"#59636D",textAlign:"right",marginTop:8,marginBottom:5},input:{height:44,borderWidth:1,borderColor:"#E0E4E7",borderRadius:9,paddingHorizontal:10,color:DARK,textAlign:"right",writingDirection:"rtl",backgroundColor:"#FAFBFC"},help:{fontSize:10,color:"#7B858E",textAlign:"right",lineHeight:18,marginTop:9},total:{backgroundColor:"#FFF1E7",borderRadius:10,padding:12,marginTop:12},totalText:{fontSize:13,color:DARK,fontWeight:"900",textAlign:"right"}
 });
