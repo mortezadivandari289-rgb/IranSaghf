@@ -1,13 +1,10 @@
-import { isSupabaseConfigured, supabase } from "../lib/supabase";
+import * as SecureStore from "expo-secure-store";
 
-function requireSupabase() {
-  if (!isSupabaseConfigured || !supabase) {
-    throw new Error("اتصال سامانه هنوز تنظیم نشده است.");
-  }
-}
+const API_BASE_URL = "https://iransaghf-api.mortezadivandari289.workers.dev";
+const TOKEN_KEY = "iran-saghf.auth-token.v1";
 
 export function normalizeIranianPhone(input) {
-  const latinDigits = input
+  const latinDigits = String(input || "")
     .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
     .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
   let phone = latinDigits.replace(/[\s()-]/g, "");
@@ -21,41 +18,69 @@ export function normalizeIranianPhone(input) {
   return phone;
 }
 
-export async function registerWithPhone({ phone, password, fullName, email }) {
-  requireSupabase();
-  const { data, error } = await supabase.auth.signUp({
-    phone: normalizeIranianPhone(phone),
-    password,
-    options: {
-      data: {
-        full_name: fullName.trim(),
-        ...(email?.trim() ? { email: email.trim() } : {}),
-      },
+async function request(path, { method = "GET", body, token } = {}) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method,
+    headers: {
+      Accept: "application/json",
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  if (error) throw error;
-  return data;
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || payload?.ok !== true) {
+    throw new Error(payload?.message || "ارتباط با سامانه انجام نشد. دوباره تلاش کنید.");
+  }
+  return payload;
 }
 
-export async function signInWithPhone({ phone, password }) {
-  requireSupabase();
-  const { data, error } = await supabase.auth.signInWithPassword({
-    phone: normalizeIranianPhone(phone),
-    password,
+async function persistSession(payload) {
+  if (!payload?.token || !payload?.user) throw new Error("پاسخ ورود از سرور معتبر نیست.");
+  await SecureStore.setItemAsync(TOKEN_KEY, payload.token);
+  return { token: payload.token, expiresAt: payload.expiresAt, user: payload.user };
+}
+
+export async function registerWithPhone({ phone, password, fullName, email, address }) {
+  const payload = await request("/v1/auth/customer/register", {
+    method: "POST",
+    body: {
+      phone: normalizeIranianPhone(phone),
+      password,
+      fullName: String(fullName || "").trim(),
+      ...(email?.trim() ? { email: email.trim() } : {}),
+      ...(address?.trim() ? { address: address.trim() } : {}),
+    },
   });
-  if (error) throw error;
-  return data;
+  return { session: await persistSession(payload), user: payload.user };
+}
+
+export async function signInWithPhone({ phone, password, adminOnly = false }) {
+  const path = adminOnly ? "/v1/auth/admin/login" : "/v1/auth/customer/login";
+  const payload = await request(path, {
+    method: "POST",
+    body: { phone: normalizeIranianPhone(phone), password },
+  });
+  return { session: await persistSession(payload), user: payload.user };
 }
 
 export async function signOut() {
-  requireSupabase();
-  const { error } = await supabase.auth.signOut();
-  if (error) throw error;
+  const token = await SecureStore.getItemAsync(TOKEN_KEY);
+  try {
+    if (token) await request("/v1/auth/logout", { method: "POST", token });
+  } finally {
+    await SecureStore.deleteItemAsync(TOKEN_KEY);
+  }
 }
 
 export async function getCurrentSession() {
-  requireSupabase();
-  const { data, error } = await supabase.auth.getSession();
-  if (error) throw error;
-  return data.session;
+  const token = await SecureStore.getItemAsync(TOKEN_KEY);
+  if (!token) return null;
+  try {
+    const payload = await request("/v1/auth/me", { token });
+    return { token, user: payload.user };
+  } catch {
+    await SecureStore.deleteItemAsync(TOKEN_KEY);
+    return null;
+  }
 }
