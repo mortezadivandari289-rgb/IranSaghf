@@ -15,7 +15,7 @@ import { isSupabaseConfigured, supabase } from "../lib/supabase";
 const ORANGE = "#F07824";
 const DARK = "#20252B";
 
-export default function AuthScreen() {
+export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }) {
   const [session, setSession] = useState(null);
   const [mode, setMode] = useState("login");
   const [phone, setPhone] = useState("");
@@ -26,12 +26,12 @@ export default function AuthScreen() {
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return undefined;
-    getCurrentSession().then(setSession).catch(() => setMessage("دریافت وضعیت حساب انجام نشد."));
+    getCurrentSession().then(current => { if (!current) return; if (adminOnly && current.user?.app_metadata?.iran_saghf_role !== "admin") { setMessage("این حساب دسترسی مدیر اصلی ندارد."); return; } setSession(current); if (adminOnly) onAuthorized?.(current); }).catch(() => setMessage("دریافت وضعیت حساب انجام نشد."));
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
     });
     return () => listener.subscription.unsubscribe();
-  }, []);
+  }, [adminOnly, onAuthorized]);
 
   async function submit() {
     setMessage("");
@@ -49,7 +49,7 @@ export default function AuthScreen() {
     }
     setBusy(true);
     try {
-      if (mode === "register") {
+      if (mode === "register" && !adminOnly) {
         const result = await registerWithPhone({ phone, password, fullName });
         if (result.session) {
           setMessage("ثبت‌نام با موفقیت انجام شد.");
@@ -57,8 +57,14 @@ export default function AuthScreen() {
           setMessage("ثبت‌نام انجام شد. برای ادامه، شماره موبایل باید تأیید شود.");
         }
       } else {
-        await signInWithPhone({ phone, password });
+        const result = await signInWithPhone({ phone, password });
+        if (adminOnly && result.user?.app_metadata?.iran_saghf_role !== "admin") {
+          await signOut();
+          setMessage("این حساب مجوز مدیر اصلی ندارد. فقط مدیر تعیین‌شده می‌تواند وارد شود.");
+          return;
+        }
         setMessage("ورود موفق بود.");
+        if (adminOnly) onAuthorized?.(result.session);
       }
     } catch (error) {
       setMessage(error?.message || "عملیات انجام نشد. دوباره تلاش کنید.");
@@ -78,7 +84,7 @@ export default function AuthScreen() {
     );
   }
 
-  if (session) {
+  if (session && (!adminOnly || session.user?.app_metadata?.iran_saghf_role === "admin")) {
     const name = session.user?.user_metadata?.full_name || "کاربر ایران سقف";
     return (
       <View style={styles.notice}>
@@ -99,8 +105,8 @@ export default function AuthScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.card}>
-      <Text style={styles.title}>{mode === "login" ? "ورود به حساب" : "ثبت‌نام مشتری"}</Text>
-      {mode === "register" && (
+      <Text style={styles.title}>{adminOnly ? "ورود امن مدیر فروشگاه" : mode === "login" ? "ورود به حساب" : "ثبت‌نام مشتری"}</Text>
+      {!adminOnly && mode === "register" && (
         <TextInput
           style={styles.input}
           value={fullName}
@@ -136,9 +142,10 @@ export default function AuthScreen() {
         {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>{mode === "login" ? "ورود" : "ایجاد حساب"}</Text>}
       </TouchableOpacity>
       {!!message && <Text style={styles.message}>{message}</Text>}
-      <TouchableOpacity style={styles.switchButton} onPress={() => { setMode(mode === "login" ? "register" : "login"); setMessage(""); }}>
+      {!adminOnly && <TouchableOpacity style={styles.switchButton} onPress={() => { setMode(mode === "login" ? "register" : "login"); setMessage(""); }}>
         <Text style={styles.switchText}>{mode === "login" ? "حساب ندارید؟ ثبت‌نام مشتری" : "قبلاً ثبت‌نام کرده‌اید؟ ورود"}</Text>
-      </TouchableOpacity>
+      </TouchableOpacity>}
+      {adminOnly && <TouchableOpacity style={styles.switchButton} onPress={onCancel}><Text style={styles.switchText}>بازگشت</Text></TouchableOpacity>}
       <Text style={styles.hint}>ایمیل اختیاری است. اطلاعات ورود خود را در اختیار دیگران قرار ندهید.</Text>
     </KeyboardAvoidingView>
   );
