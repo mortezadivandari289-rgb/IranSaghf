@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import BackendSettings from "./BackendSettings";
 import { ScrollView, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
 
 function Text({ style, ...props }) { return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />; }
@@ -12,7 +13,7 @@ function Action({ title, onPress, secondary=false, disabled=false }) {
   return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.action, secondary && s.secondary, disabled && s.disabled]}><Text style={[s.actionText, secondary && s.secondaryText]}>{title}</Text></TouchableOpacity>;
 }
 
-export default function SellerPanel({ orders, notifications=[], products=[], onUpdateProducts=()=>{}, onBack, onUpdateOrder, onInputFocus }) {
+export default function SellerPanel({ orders, notifications=[], products=[], onUpdateProducts=()=>{}, onBack, onUpdateOrder, onInputFocus, adminAuthenticated=false }) {
   const [selectedId, setSelectedId] = useState(null);
   const [activeSection,setActiveSection] = useState(null);
   const [editMainFilter,setEditMainFilter] = useState("همه");
@@ -107,9 +108,10 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
       </View>
       <Text style={s.section}>بخش‌های مدیریت فروشگاه</Text>
       <View style={s.moduleGrid}>
-        {[["products","مدیریت کالاها","ویرایش، گروه‌بندی و افزودن کالا","▦",products.length],["inventory","انبارداری","ثبت موجودی و سوابق","▤",Object.keys(inventory).length],["orders","سفارشات مشتریان","بررسی درخواست‌ها و ارسال پیش‌فاکتور","☷",pending.length]].map(([key,title,desc,symbol,count])=><TouchableOpacity key={key} style={[s.moduleCard,activeSection===key&&s.moduleCardOn]} onPress={()=>setActiveSection(key)}><Text style={s.moduleSymbol}>{symbol}</Text><Text style={s.moduleTitle}>{title}</Text><Text style={s.moduleDesc}>{desc}</Text><Text style={s.moduleCount}>{count} مورد</Text></TouchableOpacity>)}
+        {[["products","مدیریت کالاها","ویرایش، گروه‌بندی و افزودن کالا","▦",products.length],["inventory","انبارداری","ثبت موجودی و سوابق","▤",Object.keys(inventory).length],["orders","سفارشات مشتریان","بررسی درخواست‌ها و ارسال پیش‌فاکتور","☷",pending.length],...(adminAuthenticated ? [["backend","تنظیمات اتصال سرور","تغییر سرویس و آزمایش اتصال","⇄",""]]:[])].map(([key,title,desc,symbol,count])=><TouchableOpacity key={key} style={[s.moduleCard,activeSection===key&&s.moduleCardOn]} onPress={()=>setActiveSection(key)}><Text style={s.moduleSymbol}>{symbol}</Text><Text style={s.moduleTitle}>{title}</Text><Text style={s.moduleDesc}>{desc}</Text>{count!=="" && <Text style={s.moduleCount}>{count} مورد</Text>}</TouchableOpacity>)}
       </View>
       {activeSection && <TouchableOpacity style={s.moduleBack} onPress={()=>{setActiveSection(null);setSelectedId(null);setEditingProduct(null);}}><Text style={s.moduleBackText}>← بازگشت به بخش‌های مدیریت</Text></TouchableOpacity>}
+      {activeSection==="backend" && adminAuthenticated && <BackendSettings onBack={()=>setActiveSection(null)}/>}
       {activeSection==="orders" && <>
       <Text style={s.section}>سفارش‌های نیازمند بررسی</Text>
       {pending.length ? pending.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}>
