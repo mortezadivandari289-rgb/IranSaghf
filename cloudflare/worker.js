@@ -96,6 +96,10 @@ async function handleRegister(request, env) {
   const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
   if (fullName.length < 2 || fullName.length > 100) return json({ ok: false, error: "invalid_name", message: "نام و نام خانوادگی را درست وارد کنید." }, 400);
   if (!validPassword(body.password)) return json({ ok: false, error: "invalid_password", message: "رمز عبور باید بین ۸ تا ۱۲۸ کاراکتر باشد." }, 400);
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const subject = `register:${phone}`;
+  if (await isRateLimited(env, subject, ip)) return json({ ok: false, error: "rate_limited", message: "تلاش‌های ثبت‌نام بیش از حد مجاز است. ۱۵ دقیقه دیگر دوباره تلاش کنید." }, 429);
+  await recordFailure(env, subject, ip);
   const existing = await env.DB.prepare("SELECT id FROM customers WHERE phone = ?").bind(phone).first();
   if (existing) return json({ ok: false, error: "account_exists", message: "برای این شماره قبلاً حساب ساخته شده است." }, 409);
   const id = crypto.randomUUID();
