@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { getCurrentSession, registerWithPhone, signInWithPhone, signOut } from "../services/auth";
+import { bootstrapAdmin, getAdminBootstrapStatus, getCurrentSession, registerWithPhone, signInWithPhone, signOut } from "../services/auth";
 
 const ORANGE = "#F07824";
 const DARK = "#20252B";
@@ -20,13 +20,17 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [bootstrapKey, setBootstrapKey] = useState("");
+  const [bootstrapAvailable, setBootstrapAvailable] = useState(false);
+  const [bootstrapMode, setBootstrapMode] = useState(false);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
     let active = true;
-    getCurrentSession()
-      .then((current) => {
+    Promise.all([getCurrentSession(), adminOnly ? getAdminBootstrapStatus().catch(() => false) : Promise.resolve(false)])
+      .then(([current, canBootstrap]) => {
+        if (active) setBootstrapAvailable(canBootstrap);
         if (!active || !current) return;
         const expected = adminOnly ? "admin" : "customer";
         if (current.user?.role === expected) {
@@ -58,7 +62,10 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
     setBusy(true);
     try {
       let result;
-      if (mode === "register" && !adminOnly) {
+      if (adminOnly && bootstrapMode) {
+        if (!bootstrapKey.trim()) throw new Error("کلید راه‌اندازی مدیر را وارد کنید.");
+        result = await bootstrapAdmin({ bootstrapKey: bootstrapKey.trim(), phone, password, fullName });
+      } else if (mode === "register" && !adminOnly) {
         result = await registerWithPhone({ phone, password, fullName });
       } else {
         result = await signInWithPhone({ phone, password, adminOnly });
@@ -103,22 +110,24 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.card}>
-      <Text style={styles.title}>{adminOnly ? "ورود امن مدیر فروشگاه" : mode === "login" ? "ورود به حساب مشتری" : "ثبت‌نام مشتری"}</Text>
-      {!adminOnly && mode === "register" && (
+      <Text style={styles.title}>{adminOnly ? (bootstrapMode ? "راه‌اندازی اولین مدیر" : "ورود امن مدیر فروشگاه") : mode === "login" ? "ورود به حساب مشتری" : "ثبت‌نام مشتری"}</Text>
+      {((!adminOnly && mode === "register") || (adminOnly && bootstrapMode)) && (
         <TextInput style={styles.input} value={fullName} onChangeText={setFullName} placeholder="نام و نام خانوادگی" placeholderTextColor="#8A929A" textAlign="right" accessibilityLabel="نام و نام خانوادگی" />
       )}
+      {adminOnly && bootstrapMode && <TextInput style={styles.input} value={bootstrapKey} onChangeText={setBootstrapKey} placeholder="کلید محرمانه راه‌اندازی" placeholderTextColor="#8A929A" secureTextEntry textAlign="right" autoCapitalize="none" />}
       <TextInput style={styles.input} value={phone} onChangeText={setPhone} placeholder="شماره موبایل" placeholderTextColor="#8A929A" keyboardType="phone-pad" textAlign="right" autoCapitalize="none" accessibilityLabel="شماره موبایل" />
       <TextInput style={styles.input} value={password} onChangeText={setPassword} placeholder="رمز عبور (حداقل ۸ کاراکتر)" placeholderTextColor="#8A929A" secureTextEntry textAlign="right" accessibilityLabel="رمز عبور" />
       <TouchableOpacity style={styles.primaryButton} onPress={submit} disabled={busy}>
-        {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>{mode === "login" ? "ورود" : "ایجاد حساب"}</Text>}
+        {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>{adminOnly && bootstrapMode ? "ایجاد مدیر اصلی" : mode === "login" ? "ورود" : "ایجاد حساب"}</Text>}
       </TouchableOpacity>
       {!!message && <Text style={styles.message}>{message}</Text>}
       {!adminOnly && <TouchableOpacity style={styles.switchButton} onPress={() => { setMode(mode === "login" ? "register" : "login"); setMessage(""); }}>
         <Text style={styles.switchText}>{mode === "login" ? "حساب ندارید؟ ثبت‌نام مشتری" : "قبلاً ثبت‌نام کرده‌اید؟ ورود"}</Text>
       </TouchableOpacity>}
+      {adminOnly && bootstrapAvailable && <TouchableOpacity style={styles.switchButton} onPress={() => { setBootstrapMode(!bootstrapMode); setMessage(""); }}><Text style={styles.switchText}>{bootstrapMode ? "بازگشت به ورود مدیر" : "راه‌اندازی اولین مدیر سامانه"}</Text></TouchableOpacity>}
       {adminOnly && <TouchableOpacity style={styles.switchButton} onPress={onCancel}><Text style={styles.switchText}>بازگشت</Text></TouchableOpacity>}
       {!adminOnly && <Text style={styles.hint}>توجه: تا زمان راه‌اندازی تأیید پیامکی، مالکیت شماره موبایل تأیید نمی‌شود.</Text>}
-      {adminOnly && <Text style={styles.hint}>ورود مدیر فقط برای حسابی امکان‌پذیر است که قبلاً توسط مالک سامانه ایجاد شده باشد.</Text>}
+      {adminOnly && <Text style={styles.hint}>{bootstrapMode ? "این راه‌اندازی فقط یک بار انجام می‌شود. کلید محرمانه را از تنظیمات Cloudflare دریافت کنید و در اختیار دیگران نگذارید." : "ورود مدیر فقط برای حسابی امکان‌پذیر است که قبلاً توسط مالک سامانه ایجاد شده باشد."}</Text>}
     </KeyboardAvoidingView>
   );
 }
