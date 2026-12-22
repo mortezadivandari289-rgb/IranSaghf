@@ -62,6 +62,7 @@ async function readBody(request) {
   return body;
 }
 async function isRateLimited(env, subject, ip) {
+  await env.DB.prepare("DELETE FROM auth_attempts WHERE created_at < datetime('now', '-1 day')").run();
   const row = await env.DB.prepare("SELECT COUNT(*) AS total FROM auth_attempts WHERE subject = ? AND ip = ? AND created_at >= datetime('now', '-15 minutes')").bind(subject, ip).first();
   return Number(row?.total || 0) >= 5;
 }
@@ -81,7 +82,7 @@ async function authenticate(request, env) {
   const match = header.match(/^Bearer ([a-f0-9]{64})$/i);
   if (!match) return null;
   const tokenHash = await sha256(match[1]);
-  const session = await env.DB.prepare("SELECT id, user_id, user_type FROM auth_sessions WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > datetime('now')").bind(tokenHash).first();
+  const session = await env.DB.prepare("SELECT id, user_id, user_type FROM auth_sessions WHERE token_hash = ? AND revoked_at IS NULL AND julianday(expires_at) > julianday('now')").bind(tokenHash).first();
   if (!session) return null;
   const table = session.user_type === "admin" ? "admins" : "customers";
   const user = await env.DB.prepare(`SELECT id, phone, full_name, is_active FROM ${table} WHERE id = ?`).bind(session.user_id).first();
@@ -90,7 +91,8 @@ async function authenticate(request, env) {
 }
 async function handleRegister(request, env) {
   const body = await readBody(request);
-  const phone = normalizePhone(body.phone);
+  let phone;
+  try { phone = normalizePhone(body.phone); } catch { return json({ ok: false, error: "invalid_phone", message: "شماره موبایل معتبر نیست." }, 400); }
   const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
   if (fullName.length < 2 || fullName.length > 100) return json({ ok: false, error: "invalid_name", message: "نام و نام خانوادگی را درست وارد کنید." }, 400);
   if (!validPassword(body.password)) return json({ ok: false, error: "invalid_password", message: "رمز عبور باید بین ۸ تا ۱۲۸ کاراکتر باشد." }, 400);
@@ -116,7 +118,8 @@ async function handleRegister(request, env) {
 }
 async function handleLogin(request, env, userType) {
   const body = await readBody(request);
-  const phone = normalizePhone(body.phone);
+  let phone;
+  try { phone = normalizePhone(body.phone); } catch { return json({ ok: false, error: "invalid_phone", message: "شماره موبایل معتبر نیست." }, 400); }
   if (!validPassword(body.password)) return json({ ok: false, error: "invalid_credentials", message: "شماره موبایل یا رمز عبور اشتباه است." }, 401);
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const subject = `${userType}:${phone}`;
@@ -142,7 +145,8 @@ async function handleBootstrap(request, env) {
   const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM admins").first();
   if (Number(count?.total || 0) > 0) return json({ ok: false, error: "bootstrap_closed", message: "مدیر اولیه قبلاً ایجاد شده است." }, 409);
   const body = await readBody(request);
-  const phone = normalizePhone(body.phone);
+  let phone;
+  try { phone = normalizePhone(body.phone); } catch { return json({ ok: false, error: "invalid_phone", message: "شماره موبایل معتبر نیست." }, 400); }
   const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
   if (fullName.length < 2 || fullName.length > 100 || !validPassword(body.password)) return json({ ok: false, error: "invalid_input", message: "نام یا رمز عبور معتبر نیست." }, 400);
   const id = crypto.randomUUID();
