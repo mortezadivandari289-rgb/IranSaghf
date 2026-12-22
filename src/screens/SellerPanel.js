@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import BackendSettings from "./BackendSettings";
+import { createAdminAccount, transferAdminOwnership } from "../services/auth";
 import { ScrollView, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
 
 function Text({ style, ...props }) { return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />; }
@@ -13,7 +14,7 @@ function Action({ title, onPress, secondary=false, disabled=false }) {
   return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.action, secondary && s.secondary, disabled && s.disabled]}><Text style={[s.actionText, secondary && s.secondaryText]}>{title}</Text></TouchableOpacity>;
 }
 
-export default function SellerPanel({ orders, notifications=[], products=[], onUpdateProducts=()=>{}, onBack, onUpdateOrder, onInputFocus, adminAuthenticated=false }) {
+export default function SellerPanel({ orders, notifications=[], products=[], onUpdateProducts=()=>{}, onBack, onUpdateOrder, onInputFocus, adminAuthenticated=false, adminSession=null }) {
   const [selectedId, setSelectedId] = useState(null);
   const [activeSection,setActiveSection] = useState(null);
   const [editMainFilter,setEditMainFilter] = useState("همه");
@@ -25,6 +26,13 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
   const [stockHistory, setStockHistory] = useState([]);
   const [inventoryQuery, setInventoryQuery] = useState("");
   const [inventoryLoaded, setInventoryLoaded] = useState(false);
+  const [managerName, setManagerName] = useState("");
+  const [managerPhone, setManagerPhone] = useState("");
+  const [managerPassword, setManagerPassword] = useState("");
+  const [transferPhone, setTransferPhone] = useState("");
+  const [ownerPassword, setOwnerPassword] = useState("");
+  const [adminMessage, setAdminMessage] = useState("");
+  const [adminBusy, setAdminBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -108,10 +116,42 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
       </View>
       <Text style={s.section}>بخش‌های مدیریت فروشگاه</Text>
       <View style={s.moduleGrid}>
-        {[["products","مدیریت کالاها","ویرایش، گروه‌بندی و افزودن کالا","▦",products.length],["inventory","انبارداری","ثبت موجودی و سوابق","▤",Object.keys(inventory).length],["orders","سفارشات مشتریان","بررسی درخواست‌ها و ارسال پیش‌فاکتور","☷",pending.length],...(adminAuthenticated ? [["backend","تنظیمات اتصال سرور","تغییر سرویس و آزمایش اتصال","⇄",""]]:[])].map(([key,title,desc,symbol,count])=><TouchableOpacity key={key} style={[s.moduleCard,activeSection===key&&s.moduleCardOn]} onPress={()=>setActiveSection(key)}><Text style={s.moduleSymbol}>{symbol}</Text><Text style={s.moduleTitle}>{title}</Text><Text style={s.moduleDesc}>{desc}</Text>{count!=="" && <Text style={s.moduleCount}>{count} مورد</Text>}</TouchableOpacity>)}
+        {[["products","مدیریت کالاها","ویرایش، گروه‌بندی و افزودن کالا","▦",products.length],["inventory","انبارداری","ثبت موجودی و سوابق","▤",Object.keys(inventory).length],["orders","سفارشات مشتریان","بررسی درخواست‌ها و ارسال پیش‌فاکتور","☷",pending.length],...(adminAuthenticated ? [["backend","تنظیمات اتصال سرور","تغییر سرویس و آزمایش اتصال","⇄",""]]:[]),...(adminSession?.user?.isOwner ? [["admins","مدیریت مدیران","افزودن مدیر و انتقال مالکیت","♙",""]]:[])].map(([key,title,desc,symbol,count])=><TouchableOpacity key={key} style={[s.moduleCard,activeSection===key&&s.moduleCardOn]} onPress={()=>setActiveSection(key)}><Text style={s.moduleSymbol}>{symbol}</Text><Text style={s.moduleTitle}>{title}</Text><Text style={s.moduleDesc}>{desc}</Text>{count!=="" && <Text style={s.moduleCount}>{count} مورد</Text>}</TouchableOpacity>)}
       </View>
       {activeSection && <TouchableOpacity style={s.moduleBack} onPress={()=>{setActiveSection(null);setSelectedId(null);setEditingProduct(null);}}><Text style={s.moduleBackText}>← بازگشت به بخش‌های مدیریت</Text></TouchableOpacity>}
       {activeSection==="backend" && adminAuthenticated && <BackendSettings onBack={()=>setActiveSection(null)}/>}
+      {activeSection==="admins" && adminSession?.user?.isOwner && <View style={s.detail}>
+        <Text style={s.detailTitle}>مدیریت دسترسی مدیران</Text>
+        <View style={s.demo}><Text style={s.demoText}>فقط مالک اصلی می‌تواند مدیر جدید بسازد یا مالکیت را منتقل کند. مدیر جدید ابتدا با شماره موبایل خودش ساخته می‌شود؛ سپس می‌توانید مالکیت را به همان حساب منتقل کنید.</Text></View>
+        <Text style={s.fieldLabel}>نام مدیر جدید</Text>
+        <TextInput value={managerName} onChangeText={setManagerName} placeholder="نام و نام خانوادگی" placeholderTextColor="#8A929A" style={s.input}/>
+        <Text style={s.fieldLabel}>شماره موبایل مدیر جدید</Text>
+        <TextInput value={managerPhone} onChangeText={setManagerPhone} keyboardType="phone-pad" placeholder="۰۹۱۲..." placeholderTextColor="#8A929A" style={s.input}/>
+        <Text style={s.fieldLabel}>رمز عبور اولیه مدیر جدید</Text>
+        <TextInput value={managerPassword} onChangeText={setManagerPassword} secureTextEntry placeholder="حداقل ۸ کاراکتر" placeholderTextColor="#8A929A" style={s.input}/>
+        <Action title={adminBusy ? "در حال انجام..." : "ایجاد حساب مدیر جدید"} disabled={adminBusy} onPress={async()=>{
+          setAdminMessage("");
+          if(managerName.trim().length<2 || managerPhone.trim().length<8 || managerPassword.length<8){setAdminMessage("نام، شماره موبایل و رمز عبور معتبر را وارد کنید.");return;}
+          setAdminBusy(true);
+          try { await createAdminAccount({phone:managerPhone,fullName:managerName,password:managerPassword}); setAdminMessage("حساب مدیر جدید ساخته شد. برای انتقال مالکیت، شماره او را در بخش پایین وارد کنید."); setManagerName("");setManagerPhone("");setManagerPassword(""); }
+          catch(error){setAdminMessage(error?.message||"ساخت حساب مدیر انجام نشد.");}
+          finally{setAdminBusy(false);}
+        }}/>
+        <Text style={s.section}>انتقال مالکیت سامانه</Text>
+        <Text style={s.fieldLabel}>شماره موبایل مدیر جدیدی که قبلاً ساخته‌اید</Text>
+        <TextInput value={transferPhone} onChangeText={setTransferPhone} keyboardType="phone-pad" placeholder="شماره مدیر مقصد" placeholderTextColor="#8A929A" style={s.input}/>
+        <Text style={s.fieldLabel}>رمز عبور فعلی مالک</Text>
+        <TextInput value={ownerPassword} onChangeText={setOwnerPassword} secureTextEntry placeholder="برای تأیید انتقال" placeholderTextColor="#8A929A" style={s.input}/>
+        <Action title={adminBusy ? "در حال انجام..." : "انتقال دائمی مالکیت"} disabled={adminBusy} onPress={async()=>{
+          setAdminMessage("");
+          if(transferPhone.trim().length<8 || !ownerPassword){setAdminMessage("شماره مدیر مقصد و رمز عبور مالک را وارد کنید.");return;}
+          setAdminBusy(true);
+          try { const result=await transferAdminOwnership({targetPhone:transferPhone,password:ownerPassword}); setAdminMessage(result.message||"مالکیت منتقل شد. حساب فعلی از دسترس خارج می‌شود."); setOwnerPassword(""); }
+          catch(error){setAdminMessage(error?.message||"انتقال مالکیت انجام نشد.");}
+          finally{setAdminBusy(false);}
+        }}/>
+        {!!adminMessage && <Text style={s.help}>{adminMessage}</Text>}
+      </View>}
       {activeSection==="orders" && <>
       <Text style={s.section}>سفارش‌های نیازمند بررسی</Text>
       {pending.length ? pending.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}>
