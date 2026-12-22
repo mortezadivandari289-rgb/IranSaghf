@@ -14,6 +14,9 @@ function Action({ title, onPress, secondary=false, disabled=false }) {
 
 export default function SellerPanel({ orders, notifications=[], products=[], onUpdateProducts=()=>{}, onBack, onUpdateOrder, onInputFocus }) {
   const [selectedId, setSelectedId] = useState(null);
+  const [activeSection,setActiveSection] = useState(null);
+  const [editMainFilter,setEditMainFilter] = useState("همه");
+  const [editSubFilter,setEditSubFilter] = useState("همه");
   const [prices, setPrices] = useState({});
   const [days, setDays] = useState({});
   const [inventory, setInventory] = useState({});
@@ -101,6 +104,12 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
         <View style={s.stat}><Text style={s.statNumber}>{quoted.length}</Text><Text style={s.statLabel}>پیشنهاد ارسال‌شده</Text></View>
         <View style={s.stat}><Text style={s.statNumber}>{orders.length}</Text><Text style={s.statLabel}>کل سفارش‌ها</Text></View>
       </View>
+      <Text style={s.section}>بخش‌های مدیریت فروشگاه</Text>
+      <View style={s.moduleGrid}>
+        {[["products","مدیریت کالاها","ویرایش، گروه‌بندی و افزودن کالا","▦",products.length],["inventory","انبارداری","ثبت موجودی و سوابق","▤",Object.keys(inventory).length],["orders","سفارشات مشتریان","بررسی درخواست‌ها و ارسال پیش‌فاکتور","☷",pending.length]].map(([key,title,desc,symbol,count])=><TouchableOpacity key={key} style={[s.moduleCard,activeSection===key&&s.moduleCardOn]} onPress={()=>setActiveSection(key)}><Text style={s.moduleSymbol}>{symbol}</Text><Text style={s.moduleTitle}>{title}</Text><Text style={s.moduleDesc}>{desc}</Text><Text style={s.moduleCount}>{count} مورد</Text></TouchableOpacity>)}
+      </View>
+      {activeSection && <TouchableOpacity style={s.moduleBack} onPress={()=>{setActiveSection(null);setSelectedId(null);setEditingProduct(null);}}><Text style={s.moduleBackText}>← بازگشت به بخش‌های مدیریت</Text></TouchableOpacity>}
+      {activeSection==="orders" && <>
       <Text style={s.section}>سفارش‌های نیازمند بررسی</Text>
       {pending.length ? pending.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}>
         <View style={s.orderHead}><Text style={s.orderId}>{order.id}</Text><Text style={s.date}>{order.date}</Text></View>
@@ -110,14 +119,15 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
       </TouchableOpacity>) : <View style={s.empty}><Text style={s.emptyTitle}>سفارش جدیدی وجود ندارد</Text><Text style={s.muted}>درخواست‌های ثبت‌شده مشتریان در این بخش نمایش داده می‌شوند.</Text></View>}
       {!!quoted.length && <><Text style={s.section}>کارتابل: منتظر پاسخ مشتری</Text>{quoted.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}><Text style={s.orderId}>{order.id}</Text><Text style={s.status}>منتظر تأیید یا درخواست اصلاح مشتری</Text><Text style={s.open}>مشاهده پیشنهاد ←</Text></TouchableOpacity>)}</>}
       {!!approved.length && <><Text style={s.section}>کارتابل: سفارش‌های تأییدشده</Text>{approved.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}><Text style={s.orderId}>{order.id}</Text><Text style={s.status}>تأیید نهایی مشتری · آماده پیگیری اجرا/تحویل</Text><Text style={s.open}>مشاهده جزئیات قطعی ←</Text></TouchableOpacity>)}</>}
+      </>}
+      {activeSection==="products" && <>
       <Text style={s.section}>مدیریت و ویرایش کالاها</Text>
       <View style={s.demo}><Text style={s.demoText}>اطلاعات کالاها قابل ویرایش است و تغییرات روی همین دستگاه ذخیره می‌شود. می‌توانید کالا اضافه یا حذف کنید؛ نام، کد، گروه، واحد و توضیحات هر کالا قابل تغییر است.</Text></View>
       {editingProduct ? <View style={s.detail}>
         <Text style={s.detailTitle}>{editingProduct.id ? "ویرایش کالا" : "افزودن کالای جدید"}</Text>
-        {[[ "name","نام کالا" ],[ "code","کد کالا" ],[ "mainCategory","گروه اصلی" ],[ "subCategory","گروه فرعی" ],[ "unit","واحد فروش" ],[ "description","مشخصات و توضیحات" ]].map(([key,label])=><View key={key}>
-          <Text style={s.fieldLabel}>{label}</Text>
-          <TextInput value={editingProduct[key]||""} onChangeText={v=>setEditingProduct(old=>({...old,[key]:v}))} placeholder={label} placeholderTextColor="#8A929A" style={s.input}/>
-        </View>)}
+        <Text style={s.fieldLabel}>گروه اصلی</Text>
+        <View style={s.groupChoices}>{Array.from(new Set(products.map(p=>p.mainCategory||p.category).filter(Boolean))).map(group=><TouchableOpacity key={group} style={[s.groupChoice,(editingProduct.mainCategory||editingProduct.category)===group&&s.groupChoiceOn]} onPress={()=>setEditingProduct(old=>({...old,mainCategory:group,category:group,subCategory:""}))}><Text style={[s.groupChoiceText,(editingProduct.mainCategory||editingProduct.category)===group&&s.groupChoiceTextOn]}>{group}</Text></TouchableOpacity>)}</View>
+        [[ "name","نام کالا" ],[ "code","کد کالا" ],[ "subCategory","گروه فرعی" ],[ "unit","واحد فروش" ],[ "description","مشخصات و توضیحات" ]].map(([key,label])=><View key={key}><Text style={s.fieldLabel}>{label}</Text>{key==="subCategory" ? <View style={s.groupChoices}>{Array.from(new Set(products.filter(p=>(p.mainCategory||p.category)===(editingProduct.mainCategory||editingProduct.category)).map(p=>p.subCategory).filter(Boolean))).map(group=><TouchableOpacity key={group} style={[s.groupChoice,editingProduct.subCategory===group&&s.groupChoiceOn]} onPress={()=>setEditingProduct(old=>({...old,subCategory:group}))}><Text style={[s.groupChoiceText,editingProduct.subCategory===group&&s.groupChoiceTextOn]}>{group}</Text></TouchableOpacity>)}</View> : <TextInput value={editingProduct[key]||""} onChangeText={v=>setEditingProduct(old=>({...old,[key]:v}))} placeholder={label} placeholderTextColor="#8A929A" style={s.input}/>}</View>)}
         <Action title="ذخیره تغییرات کالا" onPress={()=>{
           if(!editingProduct.name?.trim()) return;
           if(editingProduct.id) onUpdateProducts(old=>old.map(p=>p.id===editingProduct.id?{...editingProduct,name:editingProduct.name.trim(),category:editingProduct.mainCategory||editingProduct.category||""}:p));
@@ -127,8 +137,10 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
         <Action title="انصراف" secondary onPress={()=>setEditingProduct(null)}/>
       </View> : <>
         <TextInput value={productSearch} onChangeText={setProductSearch} placeholder="جستجوی کالا برای ویرایش..." placeholderTextColor="#8A929A" style={s.input}/>
+        <View style={s.inventoryFilters}>{["همه",...Array.from(new Set(products.map(p=>p.mainCategory||p.category).filter(Boolean)))].map(group=><TouchableOpacity key={group} onPress={()=>{setEditMainFilter(group);setEditSubFilter("همه");}} style={[s.inventoryFilter,editMainFilter===group&&s.inventoryFilterOn]}><Text style={[s.inventoryFilterText,editMainFilter===group&&s.inventoryFilterTextOn]}>{group}</Text></TouchableOpacity>)}</View>
+        {editMainFilter!=="همه" && <View style={s.inventoryFilters}>{["همه",...Array.from(new Set(products.filter(p=>(p.mainCategory||p.category)===editMainFilter).map(p=>p.subCategory).filter(Boolean)))].map(group=><TouchableOpacity key={group} onPress={()=>setEditSubFilter(group)} style={[s.inventoryFilter,editSubFilter===group&&s.inventoryFilterOn]}><Text style={[s.inventoryFilterText,editSubFilter===group&&s.inventoryFilterTextOn]}>{group}</Text></TouchableOpacity>)}</View>}
         <Action title="افزودن کالای جدید" onPress={()=>setEditingProduct({name:"",code:"",category:"",mainCategory:"",subCategory:"",unit:"",description:""})}/>
-        {products.filter(p=>(p.name+" "+(p.code||"")+" "+(p.mainCategory||p.category||"")+" "+(p.subCategory||"")).toLowerCase().includes(productSearch.trim().toLowerCase())).map(product=><View key={product.id} style={s.inventoryRow}>
+        {products.filter(p=>(editMainFilter==="همه" || (p.mainCategory||p.category)===editMainFilter) && (editSubFilter==="همه" || p.subCategory===editSubFilter) && (p.name+" "+(p.code||"")+" "+(p.mainCategory||p.category||"")+" "+(p.subCategory||"")).toLowerCase().includes(productSearch.trim().toLowerCase())).map(product=><View key={product.id} style={s.inventoryRow}>
           <Text style={s.inventoryName}>{product.name}</Text><Text style={s.inventoryCode}>کد: {product.code||"ثبت‌نشده"} · {product.mainCategory||product.category||"بدون گروه"}{product.subCategory ? " · "+product.subCategory : ""}</Text>
           <View style={s.inventoryEdit}>
             <Action title="ویرایش" onPress={()=>setEditingProduct({...product})}/>
@@ -136,6 +148,8 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
           </View>
         </View>)}
       </>}
+      </>}
+      {activeSection==="inventory" && <>
       <Text style={s.section}>مدیریت موجودی انبار</Text>
       <View style={s.demo}><Text style={s.demoText}>موجودی همه کالاها در شروع «ثبت‌نشده» است. عدد صفر فقط زمانی ثبت می‌شود که واقعاً موجودی صفر باشد. این اطلاعات فعلاً روی همین دستگاه آزمایشی نگهداری می‌شود.</Text></View>
       <TextInput value={inventoryQuery} onChangeText={setInventoryQuery} placeholder="جستجوی نام کالا..." placeholderTextColor="#8A929A" style={s.input}/>
@@ -167,15 +181,18 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
       })}
       {!(products||[]).length && <View style={s.empty}><Text style={s.muted}>فهرست کالاها هنوز بارگذاری نشده است.</Text></View>}
       {!!stockHistory.length && <><Text style={s.section}>سوابق تغییر موجودی</Text>{stockHistory.slice(0,12).map(item=><View key={item.id} style={s.order}><Text style={s.orderId}>{item.name}</Text><Text style={s.muted}>از {item.from} به {item.to}</Text><Text style={s.date}>{item.date}</Text></View>)}</>}
+      </>}
+      {activeSection==="orders" && <>
       <Text style={s.section}>آخرین اعلان‌ها</Text>
       {notifications.length ? notifications.slice(0,8).map(n=><View key={n.id} style={s.order}><Text style={s.orderId}>{n.title}</Text><Text style={s.muted}>{n.body}</Text><Text style={s.date}>{n.date}</Text></View>) : <View style={s.empty}><Text style={s.muted}>هنوز اعلانی ثبت نشده است.</Text></View>}
       {!!completed.length && <><Text style={s.section}>سایر سفارش‌ها</Text>{completed.map(order=><TouchableOpacity key={order.id} style={s.order} onPress={()=>setSelectedId(order.id)}><Text style={s.orderId}>{order.id}</Text><Text style={s.muted}>{order.status}</Text><Text style={s.open}>مشاهده جزئیات سفارش ←</Text></TouchableOpacity>)}</>}
+      </>}
     </>}
   </View>;
 }
 
 const s=StyleSheet.create({
- wrap:{paddingBottom:18,direction:"rtl"},top:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:12},kicker:{fontSize:10,color:ORANGE,textAlign:"right",fontWeight:"800"},title:{fontSize:22,color:DARK,fontWeight:"900",textAlign:"right",marginTop:3},
+ wrap:{paddingBottom:18,direction:"rtl"},moduleGrid:{flexDirection:"row",flexWrap:"wrap",gap:9},moduleCard:{width:"48%",minHeight:142,backgroundColor:"#fff",borderRadius:13,borderWidth:1,borderColor:"#E7E9EB",padding:12,alignItems:"flex-end"},moduleCardOn:{borderColor:ORANGE,backgroundColor:"#FFF8F3"},moduleSymbol:{fontSize:23,color:ORANGE},moduleTitle:{fontSize:13,color:DARK,fontWeight:"900",textAlign:"right",marginTop:8},moduleDesc:{fontSize:9,color:"#78828B",textAlign:"right",lineHeight:16,marginTop:4},moduleCount:{fontSize:10,color:ORANGE,fontWeight:"800",marginTop:7},moduleBack:{alignSelf:"flex-start",paddingVertical:10},moduleBackText:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right"},groupChoices:{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:6},groupChoice:{paddingHorizontal:10,paddingVertical:8,borderRadius:9,borderWidth:1,borderColor:"#E0E4E7",backgroundColor:"#FAFBFC"},groupChoiceOn:{backgroundColor:DARK,borderColor:DARK},groupChoiceText:{fontSize:10,color:"#59636D"},groupChoiceTextOn:{color:"#fff",fontWeight:"800"},top:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:12},kicker:{fontSize:10,color:ORANGE,textAlign:"right",fontWeight:"800"},title:{fontSize:22,color:DARK,fontWeight:"900",textAlign:"right",marginTop:3},
  demo:{backgroundColor:"#FFF1E7",borderRadius:11,padding:11,marginBottom:14},demoText:{color:"#8B4A1D",fontSize:10,lineHeight:18,textAlign:"right"},
  action:{minHeight:43,backgroundColor:ORANGE,borderRadius:10,alignItems:"center",justifyContent:"center",paddingHorizontal:12,marginTop:8},actionText:{color:"#fff",fontWeight:"800",fontSize:11},secondary:{backgroundColor:"#EEF0F2"},secondaryText:{color:DARK},disabled:{opacity:.5},
  stats:{flexDirection:"row",gap:8},stat:{flex:1,backgroundColor:"#fff",borderRadius:12,paddingVertical:13,alignItems:"center",borderWidth:1,borderColor:"#E7E9EB"},statNumber:{fontSize:21,color:ORANGE,fontWeight:"900"},statLabel:{fontSize:9,color:"#68717A",marginTop:4},
