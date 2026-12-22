@@ -99,9 +99,11 @@ async function handleRegister(request, env) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const subject = `register:${phone}`;
   if (await isRateLimited(env, subject, ip)) return json({ ok: false, error: "rate_limited", message: "تلاش‌های ثبت‌نام بیش از حد مجاز است. ۱۵ دقیقه دیگر دوباره تلاش کنید." }, 429);
-  await recordFailure(env, subject, ip);
   const existing = await env.DB.prepare("SELECT id FROM customers WHERE phone = ?").bind(phone).first();
-  if (existing) return json({ ok: false, error: "account_exists", message: "برای این شماره قبلاً حساب ساخته شده است." }, 409);
+  if (existing) {
+    await recordFailure(env, subject, ip);
+    return json({ ok: false, error: "account_exists", message: "برای این شماره قبلاً حساب ساخته شده است." }, 409);
+  }
   const id = crypto.randomUUID();
   const hash = await passwordHash(body.password);
   try {
@@ -129,7 +131,7 @@ async function handleLogin(request, env, userType) {
   const subject = `${userType}:${phone}`;
   if (await isRateLimited(env, subject, ip)) return json({ ok: false, error: "rate_limited", message: "تلاش‌های ورود بیش از حد مجاز است. ۱۵ دقیقه دیگر دوباره تلاش کنید." }, 429);
   const table = userType === "admin" ? "admins" : "customers";
-  const user = await env.DB.prepare(`SELECT id, phone, password_hash, full_name, is_active, role FROM ${table} WHERE phone = ?`).bind(phone).first();
+  const user = await env.DB.prepare(`SELECT id, phone, password_hash, full_name, is_active, role${userType === "admin" ? ", is_owner" : ""} FROM ${table} WHERE phone = ?`).bind(phone).first();
   const valid = user && user.is_active && await verifyPassword(body.password, user.password_hash);
   if (!valid) {
     await recordFailure(env, subject, ip);
@@ -138,7 +140,7 @@ async function handleLogin(request, env, userType) {
   const session = await issueSession(env, user.id, userType);
   await env.DB.prepare("INSERT INTO audit_log (id, actor_id, actor_role, action, entity_type, entity_id) VALUES (?, ?, ?, 'login', ?, ?)")
     .bind(crypto.randomUUID(), user.id, userType, userType, user.id).run();
-  return json({ ok: true, token: session.token, expiresAt: session.expiresAt, user: { id: user.id, phone: user.phone, fullName: user.full_name, role: userType, ...(userType === "customer" ? { phoneVerified: false } : { adminRole: user.role }) } });
+  return json({ ok: true, token: session.token, expiresAt: session.expiresAt, user: { id: user.id, phone: user.phone, fullName: user.full_name, role: userType, ...(userType === "customer" ? { phoneVerified: false } : { adminRole: user.role, isOwner: Boolean(user.is_owner) }) } });
 }
 async function handleBootstrapStatus(env) {
   const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM admins").first();
