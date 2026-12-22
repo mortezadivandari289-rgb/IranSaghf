@@ -19,7 +19,12 @@ export function normalizeIranianPhone(input) {
 }
 
 async function request(path, { method = "GET", body, token, headers: extraHeaders = {} } = {}) {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+    signal: controller.signal,
     method,
     headers: {
       Accept: "application/json",
@@ -28,7 +33,14 @@ async function request(path, { method = "GET", body, token, headers: extraHeader
       ...extraHeaders,
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+    });
+  } catch (cause) {
+    const error = new Error(cause?.name === "AbortError" ? "پاسخ سرور بیش از حد طول کشید. اتصال اینترنت را بررسی و دوباره تلاش کنید." : "ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.");
+    error.cause = cause;
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
   const payload = await response.json().catch(() => null);
   if (!response.ok || payload?.ok !== true) {
     const error = new Error(payload?.message || "ارتباط با سامانه انجام نشد. دوباره تلاش کنید.");
@@ -83,10 +95,10 @@ export async function signInWithPhone({ phone, password, adminOnly = false }) {
 
 export async function signOut() {
   const token = await SecureStore.getItemAsync(TOKEN_KEY);
-  try {
-    if (token) await request("/v1/auth/logout", { method: "POST", token });
-  } finally {
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
+  // Clear the local session first so the user can leave immediately, even offline.
+  await SecureStore.deleteItemAsync(TOKEN_KEY);
+  if (token) {
+    request("/v1/auth/logout", { method: "POST", token }).catch(() => {});
   }
 }
 
