@@ -10,7 +10,6 @@ import {
   View,
 } from "react-native";
 import { getCurrentSession, registerWithPhone, signInWithPhone, signOut } from "../services/auth";
-import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
 const ORANGE = "#F07824";
 const DARK = "#20252B";
@@ -21,16 +20,25 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return undefined;
-    getCurrentSession().then(current => { if (!current) return; if (adminOnly && current.user?.app_metadata?.iran_saghf_role !== "admin") { setMessage("این حساب دسترسی مدیر اصلی ندارد."); return; } setSession(current); if (adminOnly) onAuthorized?.(current); }).catch(() => setMessage("دریافت وضعیت حساب انجام نشد."));
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-    });
-    return () => listener.subscription.unsubscribe();
+    let active = true;
+    getCurrentSession()
+      .then((current) => {
+        if (!active || !current) return;
+        const expected = adminOnly ? "admin" : "customer";
+        if (current.user?.role === expected) {
+          setSession(current);
+          onAuthorized?.(current);
+        } else {
+          setMessage(adminOnly ? "این حساب دسترسی مدیر فروشگاه ندارد." : "برای ورود مشتری، از حساب مشتری استفاده کنید.");
+        }
+      })
+      .catch(() => {})
+      .finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
   }, [adminOnly]);
 
   async function submit() {
@@ -49,23 +57,20 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
     }
     setBusy(true);
     try {
+      let result;
       if (mode === "register" && !adminOnly) {
-        const result = await registerWithPhone({ phone, password, fullName });
-        if (result.session) {
-          setMessage("ثبت‌نام با موفقیت انجام شد.");
-        } else {
-          setMessage("ثبت‌نام انجام شد. برای ادامه، شماره موبایل باید تأیید شود.");
-        }
+        result = await registerWithPhone({ phone, password, fullName });
       } else {
-        const result = await signInWithPhone({ phone, password });
-        if (adminOnly && result.user?.app_metadata?.iran_saghf_role !== "admin") {
-          await signOut();
-          setMessage("این حساب مجوز مدیر اصلی ندارد. فقط مدیر تعیین‌شده می‌تواند وارد شود.");
-          return;
-        }
-        setMessage("ورود موفق بود.");
-        if (adminOnly) onAuthorized?.(result.session);
+        result = await signInWithPhone({ phone, password, adminOnly });
       }
+      const next = result.session;
+      if (next?.user?.role !== (adminOnly ? "admin" : "customer")) {
+        await signOut();
+        throw new Error("نوع حساب کاربری برای این بخش مجاز نیست.");
+      }
+      setSession(next);
+      setMessage(mode === "register" ? "ثبت‌نام با موفقیت انجام شد." : "ورود موفق بود.");
+      onAuthorized?.(next);
     } catch (error) {
       setMessage(error?.message || "عملیات انجام نشد. دوباره تلاش کنید.");
     } finally {
@@ -73,27 +78,19 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
     }
   }
 
-  if (!isSupabaseConfigured) {
-    return (
-      <View style={styles.notice}>
-        <Text style={styles.title}>اتصال حساب کاربری</Text>
-        <Text style={styles.description}>
-          زیرساخت ورود آماده شده است؛ برای فعال‌شدن آن، ابتدا پروژه Supabase و تنظیمات اتصال طبق راهنمای مخزن انجام شود.
-        </Text>
-        {!!adminOnly && <TouchableOpacity style={styles.switchButton} onPress={onCancel}><Text style={styles.switchText}>بازگشت</Text></TouchableOpacity>}
-      </View>
-    );
+  if (busy && !session && !message) {
+    return <View style={styles.notice}><ActivityIndicator color={ORANGE} /><Text style={styles.description}>در حال بررسی وضعیت حساب...</Text></View>;
   }
 
-  if (session && (!adminOnly || session.user?.app_metadata?.iran_saghf_role === "admin")) {
-    const name = session.user?.user_metadata?.full_name || "کاربر ایران سقف";
+  if (session) {
+    const name = session.user?.fullName || "کاربر ایران سقف";
     return (
       <View style={styles.notice}>
         <Text style={styles.title}>خوش آمدید، {name}</Text>
         <Text style={styles.description}>حساب شما با شماره {session.user?.phone || ""} وارد شده است.</Text>
         <TouchableOpacity style={styles.primaryButton} onPress={async () => {
           setBusy(true);
-          try { await signOut(); setMessage("از حساب خارج شدید."); }
+          try { await signOut(); setSession(null); setMessage("از حساب خارج شدید."); }
           catch (error) { setMessage(error?.message || "خروج انجام نشد."); }
           finally { setBusy(false); }
         }} disabled={busy}>
@@ -106,39 +103,12 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.card}>
-      <Text style={styles.title}>{adminOnly ? "ورود امن مدیر فروشگاه" : mode === "login" ? "ورود به حساب" : "ثبت‌نام مشتری"}</Text>
+      <Text style={styles.title}>{adminOnly ? "ورود امن مدیر فروشگاه" : mode === "login" ? "ورود به حساب مشتری" : "ثبت‌نام مشتری"}</Text>
       {!adminOnly && mode === "register" && (
-        <TextInput
-          style={styles.input}
-          value={fullName}
-          onChangeText={setFullName}
-          placeholder="نام و نام خانوادگی"
-          placeholderTextColor="#8A929A"
-          textAlign="right"
-          accessibilityLabel="نام و نام خانوادگی"
-        />
+        <TextInput style={styles.input} value={fullName} onChangeText={setFullName} placeholder="نام و نام خانوادگی" placeholderTextColor="#8A929A" textAlign="right" accessibilityLabel="نام و نام خانوادگی" />
       )}
-      <TextInput
-        style={styles.input}
-        value={phone}
-        onChangeText={setPhone}
-        placeholder="شماره موبایل با کد کشور"
-        placeholderTextColor="#8A929A"
-        keyboardType="phone-pad"
-        textAlign="right"
-        autoCapitalize="none"
-        accessibilityLabel="شماره موبایل"
-      />
-      <TextInput
-        style={styles.input}
-        value={password}
-        onChangeText={setPassword}
-        placeholder="رمز عبور (حداقل ۸ کاراکتر)"
-        placeholderTextColor="#8A929A"
-        secureTextEntry
-        textAlign="right"
-        accessibilityLabel="رمز عبور"
-      />
+      <TextInput style={styles.input} value={phone} onChangeText={setPhone} placeholder="شماره موبایل" placeholderTextColor="#8A929A" keyboardType="phone-pad" textAlign="right" autoCapitalize="none" accessibilityLabel="شماره موبایل" />
+      <TextInput style={styles.input} value={password} onChangeText={setPassword} placeholder="رمز عبور (حداقل ۸ کاراکتر)" placeholderTextColor="#8A929A" secureTextEntry textAlign="right" accessibilityLabel="رمز عبور" />
       <TouchableOpacity style={styles.primaryButton} onPress={submit} disabled={busy}>
         {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>{mode === "login" ? "ورود" : "ایجاد حساب"}</Text>}
       </TouchableOpacity>
@@ -147,7 +117,8 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
         <Text style={styles.switchText}>{mode === "login" ? "حساب ندارید؟ ثبت‌نام مشتری" : "قبلاً ثبت‌نام کرده‌اید؟ ورود"}</Text>
       </TouchableOpacity>}
       {adminOnly && <TouchableOpacity style={styles.switchButton} onPress={onCancel}><Text style={styles.switchText}>بازگشت</Text></TouchableOpacity>}
-      <Text style={styles.hint}>ایمیل اختیاری است. اطلاعات ورود خود را در اختیار دیگران قرار ندهید.</Text>
+      {!adminOnly && <Text style={styles.hint}>توجه: تا زمان راه‌اندازی تأیید پیامکی، مالکیت شماره موبایل تأیید نمی‌شود.</Text>}
+      {adminOnly && <Text style={styles.hint}>ورود مدیر فقط برای حسابی امکان‌پذیر است که قبلاً توسط مالک سامانه ایجاد شده باشد.</Text>}
     </KeyboardAvoidingView>
   );
 }
@@ -156,12 +127,12 @@ const styles = StyleSheet.create({
   card: { backgroundColor: "#fff", borderRadius: 18, padding: 18, marginTop: 16 },
   notice: { backgroundColor: "#fff", borderRadius: 18, padding: 22, marginTop: 18, alignItems: "stretch" },
   title: { color: DARK, fontSize: 19, fontWeight: "800", textAlign: "right", marginBottom: 14 },
-  description: { color: "#68717A", fontSize: 13, lineHeight: 23, textAlign: "right" },
+  description: { color: "#68717A", fontSize: 13, lineHeight: 23, textAlign: "right", marginTop: 10 },
   input: { minHeight: 50, borderWidth: 1, borderColor: "#E2E5E8", borderRadius: 12, paddingHorizontal: 13, marginBottom: 12, color: DARK, backgroundColor: "#FAFAFA" },
   primaryButton: { minHeight: 48, borderRadius: 12, backgroundColor: ORANGE, alignItems: "center", justifyContent: "center", marginTop: 4 },
   primaryButtonText: { color: "#fff", fontSize: 14, fontWeight: "800" },
   switchButton: { alignItems: "center", paddingVertical: 15 },
   switchText: { color: ORANGE, fontSize: 13, fontWeight: "700" },
   message: { color: "#56616B", fontSize: 12, textAlign: "right", marginTop: 12, lineHeight: 20 },
-  hint: { color: "#89919A", fontSize: 11, textAlign: "right", lineHeight: 18 },
+  hint: { color: "#89919A", fontSize: 11, textAlign: "right", lineHeight: 18, marginTop: 8 },
 });
