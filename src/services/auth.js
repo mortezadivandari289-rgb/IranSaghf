@@ -18,13 +18,14 @@ export function normalizeIranianPhone(input) {
   return phone;
 }
 
-async function request(path, { method = "GET", body, token } = {}) {
+async function request(path, { method = "GET", body, token, headers: extraHeaders = {} } = {}) {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method,
     headers: {
       Accept: "application/json",
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...extraHeaders,
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
@@ -53,6 +54,20 @@ export async function registerWithPhone({ phone, password, fullName, email, addr
       ...(email?.trim() ? { email: email.trim() } : {}),
       ...(address?.trim() ? { address: address.trim() } : {}),
     },
+  });
+  return { session: await persistSession(payload), user: payload.user };
+}
+
+export async function getAdminBootstrapStatus() {
+  const payload = await request("/v1/auth/admin/bootstrap-status");
+  return payload.available === true;
+}
+
+export async function bootstrapAdmin({ bootstrapKey, phone, password, fullName }) {
+  const payload = await request("/v1/auth/admin/bootstrap", {
+    method: "POST",
+    headers: { "x-bootstrap-key": bootstrapKey },
+    body: { phone: normalizeIranianPhone(phone), password, fullName: String(fullName || "").trim() },
   });
   return { session: await persistSession(payload), user: payload.user };
 }
