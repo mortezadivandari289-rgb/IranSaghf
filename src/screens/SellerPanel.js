@@ -51,13 +51,14 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
   const [editingProduct, setEditingProduct] = useState(null);
   const [productSearch, setProductSearch] = useState("");
   const selectedOrder = useMemo(() => orders.find(order => order.id === selectedId) || null, [orders, selectedId]);
+  useEffect(() => { setPrices({}); setDays({}); }, [selectedId]);
   const pending = orders.filter(order => order.status === "در انتظار بررسی فروشنده" || order.status === "نیازمند بررسی مجدد فروشنده");
   const quoted = orders.filter(order => order.status === "پیشنهاد قیمت و زمان ارسال شد");
   const completed = orders.filter(order => order.status !== "در انتظار بررسی فروشنده" && order.status !== "نیازمند بررسی مجدد فروشنده" && order.status !== "پیشنهاد قیمت و زمان ارسال شد");
   const approved = orders.filter(order=>order.status==="تأیید نهایی مشتری");
 
   function sendQuote() {
-    if (!selectedOrder) return;
+    if (!selectedOrder || (selectedOrder.status !== "در انتظار بررسی فروشنده" && selectedOrder.status !== "نیازمند بررسی مجدد فروشنده")) return;
     const items = selectedOrder.items.map((item, index) => ({
       ...item,
       unitPrice: Number(prices[index] || 0),
@@ -83,7 +84,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
       <Text style={s.muted}>ثبت‌شده در {selectedOrder.date}</Text>
       {selectedOrder.items.map((item,index)=><View key={index} style={s.item}>
         <Text style={s.itemName}>{item.name} · {item.qty} {item.unit}</Text>
-        {selectedOrder.status==="تأیید نهایی مشتری" ? <>
+        {(selectedOrder.status==="تأیید نهایی مشتری" || selectedOrder.status==="پیشنهاد قیمت و زمان ارسال شد") ? <>
           <Text style={s.muted}>قیمت واحد: {Number(item.unitPrice||0).toLocaleString("fa-IR")} تومان</Text>
           <Text style={s.muted}>زمان آماده‌سازی: {item.prepDays} روز</Text>
           <Text style={s.muted}>جمع قلم: {Number((item.unitPrice||0)*item.qty).toLocaleString("fa-IR")} تومان</Text>
@@ -94,7 +95,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
           <TextInput value={days[index] ?? (item.prepDays !== null && item.prepDays !== undefined ? String(item.prepDays) : "")} onChangeText={value=>setDays(old=>({...old,[index]:value.replace(/[^0-9]/g,"")}))} onFocus={onInputFocus} keyboardType="number-pad" placeholder="مثلاً ۳" placeholderTextColor="#8A929A" style={s.input}/>
         </>}
       </View>)}
-      {selectedOrder.status==="تأیید نهایی مشتری" ? <View style={s.total}><Text style={s.totalText}>مبلغ نهایی فاکتور: {selectedOrder.items.reduce((sum,item)=>sum+(item.unitPrice||0)*item.qty,0).toLocaleString("fa-IR")} تومان</Text><Text style={s.help}>مشتری فاکتور را تأیید کرده است. جزئیات این سفارش در این بخش فقط قابل مشاهده است.</Text></View> : <>
+      {selectedOrder.status==="تأیید نهایی مشتری" ? <View style={s.total}><Text style={s.totalText}>مبلغ نهایی فاکتور: {selectedOrder.items.reduce((sum,item)=>sum+(item.unitPrice||0)*item.qty,0).toLocaleString("fa-IR")} تومان</Text><Text style={s.help}>مشتری فاکتور را تأیید کرده است. جزئیات این سفارش در این بخش فقط قابل مشاهده است.</Text></View> : selectedOrder.status==="پیشنهاد قیمت و زمان ارسال شد" ? <View style={s.total}><Text style={s.totalText}>مبلغ پیشنهادی: {selectedOrder.items.reduce((sum,item)=>sum+(item.unitPrice||0)*item.qty,0).toLocaleString("fa-IR")} تومان</Text><Text style={s.help}>پیشنهاد برای مشتری ارسال شده و منتظر پاسخ اوست. تا پاسخ مشتری امکان تغییر پیشنهاد وجود ندارد.</Text></View> : <>
         <Action title="ثبت و ارسال پیشنهاد به مشتری" onPress={sendQuote}/>
         <Text style={s.help}>برای هر قلم، قیمت واحد و تعداد روز آماده‌سازی را وارد کنید. همه فیلدها باید تکمیل شوند.</Text>
       </>}
