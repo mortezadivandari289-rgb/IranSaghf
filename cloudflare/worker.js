@@ -62,12 +62,14 @@ async function readBody(request) {
   return body;
 }
 async function isRateLimited(env, subject, ip) {
-  await env.DB.prepare("DELETE FROM auth_attempts WHERE created_at < datetime('now', '-1 day')").run();
   const row = await env.DB.prepare("SELECT COUNT(*) AS total FROM auth_attempts WHERE subject = ? AND ip = ? AND created_at >= datetime('now', '-15 minutes')").bind(subject, ip).first();
   return Number(row?.total || 0) >= 5;
 }
 async function recordFailure(env, subject, ip) {
-  await env.DB.prepare("INSERT INTO auth_attempts (id, subject, ip) VALUES (?, ?, ?)").bind(crypto.randomUUID(), subject, ip).run();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM auth_attempts WHERE created_at < datetime('now', '-1 day')"),
+    env.DB.prepare("INSERT INTO auth_attempts (id, subject, ip) VALUES (?, ?, ?)").bind(crypto.randomUUID(), subject, ip)
+  ]);
 }
 async function issueSession(env, userId, userType) {
   const token = randomHex(32);
