@@ -85,9 +85,9 @@ async function authenticate(request, env) {
   const session = await env.DB.prepare("SELECT id, user_id, user_type FROM auth_sessions WHERE token_hash = ? AND revoked_at IS NULL AND julianday(expires_at) > julianday('now')").bind(tokenHash).first();
   if (!session) return null;
   const table = session.user_type === "admin" ? "admins" : "customers";
-  const user = await env.DB.prepare(`SELECT id, phone, full_name, is_active FROM ${table} WHERE id = ?`).bind(session.user_id).first();
+  const user = await env.DB.prepare(`SELECT id, phone, full_name, is_active${session.user_type === "admin" ? ", is_owner" : ""} FROM ${table} WHERE id = ?`).bind(session.user_id).first();
   if (!user || !user.is_active) return null;
-  return { sessionId: session.id, user: { id: user.id, phone: user.phone, fullName: user.full_name, role: session.user_type === "admin" ? "admin" : "customer" } };
+  return { sessionId: session.id, user: { id: user.id, phone: user.phone, fullName: user.full_name, role: session.user_type === "admin" ? "admin" : "customer", ...(session.user_type === "admin" ? { isOwner: Boolean(user.is_owner) } : {}) } };
 }
 async function handleRegister(request, env) {
   const body = await readBody(request);
@@ -159,12 +159,50 @@ async function handleBootstrap(request, env) {
   if (fullName.length < 2 || fullName.length > 100 || !validPassword(body.password)) return json({ ok: false, error: "invalid_input", message: "نام یا رمز عبور معتبر نیست." }, 400);
   const id = crypto.randomUUID();
   const hash = await passwordHash(body.password);
-  const inserted = await env.DB.prepare("INSERT INTO admins (id, phone, password_hash, full_name, role) SELECT ?, ?, ?, ?, 'admin' WHERE NOT EXISTS (SELECT 1 FROM admins)").bind(id, phone, hash, fullName).run();
+  const inserted = await env.DB.prepare("INSERT INTO admins (id, phone, password_hash, full_name, role, is_owner) SELECT ?, ?, ?, ?, 'admin', 1 WHERE NOT EXISTS (SELECT 1 FROM admins)").bind(id, phone, hash, fullName).run();
   if (Number(inserted.meta?.changes || 0) !== 1) return json({ ok: false, error: "bootstrap_closed", message: "مدیر اولیه قبلاً ایجاد شده است." }, 409);
   await env.DB.prepare("INSERT INTO audit_log (id, actor_id, actor_role, action, entity_type, entity_id) VALUES (?, ?, 'system', 'admin_bootstrapped', 'admin', ?)").bind(crypto.randomUUID(), id, id).run();
   const session = await issueSession(env, id, "admin");
-  return json({ ok: true, token: session.token, expiresAt: session.expiresAt, user: { id, phone, fullName, role: "admin", adminRole: "admin" } }, 201);
+  return json({ ok: true, token: session.token, expiresAt: session.expiresAt, user: { id, phone, fullName, role: "admin", adminRole: "admin", isOwner: true } }, 201);
 }
+
+async function handleCreateAdmin(request, env) {
+  const auth = await authenticate(request, env);
+  if (!auth || auth.user.role !== "admin" || !auth.user.isOwner) return json({ ok: false, error: "forbidden", message: "فقط مدیر اصلی اجازه ایجاد مدیر جدید را دارد." }, 403);
+  const body = await readBody(request);
+  let phone;
+  try { phone = normalizePhone(body.phone); } catch { return json({ ok: false, error: "invalid_phone", message: "شماره موبایل معتبر نیست." }, 400); }
+  const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
+  if (fullName.length < 2 || fullName.length > 100 || !validPassword(body.password)) return json({ ok: false, error: "invalid_input", message: "نام یا رمز عبور معتبر نیست." }, 400);
+  const id = crypto.randomUUID();
+  try {
+    await env.DB.prepare("INSERT INTO admins (id, phone, password_hash, full_name, role, is_owner) VALUES (?, ?, ?, ?, 'manager', 0)").bind(id, phone, await passwordHash(body.password), fullName).run();
+  } catch (error) {
+    if (String(error).includes("UNIQUE")) return json({ ok: false, error: "account_exists", message: "برای این شماره قبلاً حساب مدیریتی ساخته شده است." }, 409);
+    throw error;
+  }
+  await env.DB.prepare("INSERT INTO audit_log (id, actor_id, actor_role, action, entity_type, entity_id) VALUES (?, ?, 'admin', 'admin_created', 'admin', ?)").bind(crypto.randomUUID(), auth.user.id, id).run();
+  return json({ ok: true, admin: { id, phone, fullName, role: "manager", isOwner: false } }, 201);
+}
+async function handleTransferOwnership(request, env) {
+  const auth = await authenticate(request, env);
+  if (!auth || auth.user.role !== "admin" || !auth.user.isOwner) return json({ ok: false, error: "forbidden", message: "فقط مدیر اصلی اجازه انتقال مالکیت را دارد." }, 403);
+  const body = await readBody(request);
+  const current = await env.DB.prepare("SELECT password_hash FROM admins WHERE id = ? AND is_owner = 1 AND is_active = 1").bind(auth.user.id).first();
+  if (!current || typeof body.password !== "string" || !(await verifyPassword(body.password, current.password_hash))) return json({ ok: false, error: "invalid_credentials", message: "رمز عبور مدیر اصلی صحیح نیست." }, 401);
+  let phone;
+  try { phone = normalizePhone(body.targetPhone); } catch { return json({ ok: false, error: "invalid_phone", message: "شماره مدیر جدید معتبر نیست." }, 400); }
+  const target = await env.DB.prepare("SELECT id FROM admins WHERE phone = ? AND is_active = 1 AND id <> ?").bind(phone, auth.user.id).first();
+  if (!target) return json({ ok: false, error: "target_not_found", message: "حساب مدیر فعال دیگری با این شماره پیدا نشد." }, 404);
+  await env.DB.batch([
+    env.DB.prepare("UPDATE admins SET is_owner = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND is_owner = 1").bind(auth.user.id),
+    env.DB.prepare("UPDATE admins SET is_owner = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(target.id),
+    env.DB.prepare("UPDATE auth_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE user_type = 'admin' AND user_id = ? AND revoked_at IS NULL").bind(auth.user.id),
+    env.DB.prepare("INSERT INTO audit_log (id, actor_id, actor_role, action, entity_type, entity_id, details_json) VALUES (?, ?, 'admin', 'ownership_transferred', 'admin', ?, ?)").bind(crypto.randomUUID(), auth.user.id, target.id, JSON.stringify({from:auth.user.id,to:target.id}))
+  ]);
+  return json({ ok: true, message: "مالکیت سامانه منتقل شد. مدیر قبلی از حساب خارج شد." });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -188,6 +226,8 @@ export default {
       if (url.pathname === "/v1/auth/customer/register" && request.method === "POST") return addHeaders(await handleRegister(request, env), headers);
       if (url.pathname === "/v1/auth/customer/login" && request.method === "POST") return addHeaders(await handleLogin(request, env, "customer"), headers);
       if (url.pathname === "/v1/auth/admin/login" && request.method === "POST") return addHeaders(await handleLogin(request, env, "admin"), headers);
+      if (url.pathname === "/v1/auth/admin/create" && request.method === "POST") return addHeaders(await handleCreateAdmin(request, env), headers);
+      if (url.pathname === "/v1/auth/admin/transfer-ownership" && request.method === "POST") return addHeaders(await handleTransferOwnership(request, env), headers);
       if (url.pathname === "/v1/auth/admin/bootstrap-status" && request.method === "GET") return addHeaders(await handleBootstrapStatus(env), headers);
       if (url.pathname === "/v1/auth/admin/bootstrap" && request.method === "POST") return addHeaders(await handleBootstrap(request, env), headers);
       if (url.pathname === "/v1/auth/me" && request.method === "GET") {
