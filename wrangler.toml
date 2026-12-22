@@ -1,0 +1,17 @@
+name = "iransaghf-api"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-12-22"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "iran-saghf-test"
+database_id = "f0e4ef5f-f864-49d9-a51a-dcbc74048f24"
+
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = true
+persist = true
+invocation_logs = true
