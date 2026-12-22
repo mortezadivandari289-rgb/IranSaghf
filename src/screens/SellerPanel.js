@@ -114,22 +114,22 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
       <View style={s.demo}><Text style={s.demoText}>اطلاعات کالاها قابل ویرایش است و تغییرات روی همین دستگاه ذخیره می‌شود. می‌توانید کالا اضافه یا حذف کنید؛ نام، کد، گروه، واحد و توضیحات هر کالا قابل تغییر است.</Text></View>
       {editingProduct ? <View style={s.detail}>
         <Text style={s.detailTitle}>{editingProduct.id ? "ویرایش کالا" : "افزودن کالای جدید"}</Text>
-        {[[ "name","نام کالا" ],[ "code","کد کالا" ],[ "category","گروه اصلی / فرعی" ],[ "unit","واحد فروش" ],[ "description","مشخصات و توضیحات" ]].map(([key,label])=><View key={key}>
+        {[[ "name","نام کالا" ],[ "code","کد کالا" ],[ "mainCategory","گروه اصلی" ],[ "subCategory","گروه فرعی" ],[ "unit","واحد فروش" ],[ "description","مشخصات و توضیحات" ]].map(([key,label])=><View key={key}>
           <Text style={s.fieldLabel}>{label}</Text>
           <TextInput value={editingProduct[key]||""} onChangeText={v=>setEditingProduct(old=>({...old,[key]:v}))} placeholder={label} placeholderTextColor="#8A929A" style={s.input}/>
         </View>)}
         <Action title="ذخیره تغییرات کالا" onPress={()=>{
           if(!editingProduct.name?.trim()) return;
-          if(editingProduct.id) onUpdateProducts(old=>old.map(p=>p.id===editingProduct.id?{...editingProduct,name:editingProduct.name.trim()}:p));
-          else onUpdateProducts(old=>[{...editingProduct,id:"custom-"+Date.now()},...old]);
+          if(editingProduct.id) onUpdateProducts(old=>old.map(p=>p.id===editingProduct.id?{...editingProduct,name:editingProduct.name.trim(),category:editingProduct.mainCategory||editingProduct.category||""}:p));
+          else onUpdateProducts(old=>[{...editingProduct,category:editingProduct.mainCategory||editingProduct.category||"",id:"custom-"+Date.now()},...old]);
           setEditingProduct(null);
         }}/>
         <Action title="انصراف" secondary onPress={()=>setEditingProduct(null)}/>
       </View> : <>
         <TextInput value={productSearch} onChangeText={setProductSearch} placeholder="جستجوی کالا برای ویرایش..." placeholderTextColor="#8A929A" style={s.input}/>
-        <Action title="افزودن کالای جدید" onPress={()=>setEditingProduct({name:"",code:"",category:"",unit:"",description:""})}/>
-        {products.filter(p=>(p.name+" "+(p.code||"")+" "+(p.category||"")).toLowerCase().includes(productSearch.trim().toLowerCase())).map(product=><View key={product.id} style={s.inventoryRow}>
-          <Text style={s.inventoryName}>{product.name}</Text><Text style={s.inventoryCode}>کد: {product.code||"ثبت‌نشده"} · {product.category||"بدون گروه"}</Text>
+        <Action title="افزودن کالای جدید" onPress={()=>setEditingProduct({name:"",code:"",category:"",mainCategory:"",subCategory:"",unit:"",description:""})}/>
+        {products.filter(p=>(p.name+" "+(p.code||"")+" "+(p.mainCategory||p.category||"")+" "+(p.subCategory||"")).toLowerCase().includes(productSearch.trim().toLowerCase())).map(product=><View key={product.id} style={s.inventoryRow}>
+          <Text style={s.inventoryName}>{product.name}</Text><Text style={s.inventoryCode}>کد: {product.code||"ثبت‌نشده"} · {product.mainCategory||product.category||"بدون گروه"}{product.subCategory ? " · "+product.subCategory : ""}</Text>
           <View style={s.inventoryEdit}>
             <Action title="ویرایش" onPress={()=>setEditingProduct({...product})}/>
             <Action title="حذف کالا" secondary onPress={()=>onUpdateProducts(old=>old.filter(p=>p.id!==product.id))}/>
@@ -149,7 +149,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
       }).map(product=>{
         const value=inventory[product.id];
         return <View key={product.id} style={s.inventoryRow}>
-          <View style={s.inventoryHead}><Text style={s.inventoryName}>{product.name}</Text><Text style={s.inventoryCode}>{product.code ? "کد: "+product.code : product.category}</Text></View>
+          <View style={s.inventoryHead}><Text style={s.inventoryName}>{product.name}</Text><Text style={s.inventoryCode}>{(product.code ? "کد: "+product.code+" · " : "")+(product.mainCategory||product.category||"")+" · "+(product.subCategory||"")}</Text></View>
           <Text style={s.inventoryValue}>{value===undefined ? "موجودی: ثبت‌نشده" : "موجودی ثبت‌شده: "+Number(value).toLocaleString("fa-IR")+" "+(product.unit||"واحد")}</Text>
           <View style={s.inventoryEdit}>
             <TextInput value={stockInputs[product.id]??""} onChangeText={v=>setStockInputs(old=>({...old,[product.id]:v.replace(/[^0-9]/g,"")}))} keyboardType="number-pad" placeholder="مقدار جدید موجودی" placeholderTextColor="#8A929A" style={[s.input,{flex:1,height:42}]}/>
