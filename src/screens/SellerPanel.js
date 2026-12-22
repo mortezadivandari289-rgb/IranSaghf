@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ScrollView, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
 
 function Text({ style, ...props }) { return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />; }
@@ -19,6 +20,30 @@ export default function SellerPanel({ orders, notifications=[], products=[], onB
   const [stockInputs, setStockInputs] = useState({});
   const [stockHistory, setStockHistory] = useState([]);
   const [inventoryQuery, setInventoryQuery] = useState("");
+  const [inventoryLoaded, setInventoryLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.multiGet(["iran-saghf.inventory.v1", "iran-saghf.inventory-history.v1"])
+      .then(entries => {
+        if (!active) return;
+        const savedInventory = entries.find(([key]) => key === "iran-saghf.inventory.v1")?.[1];
+        const savedHistory = entries.find(([key]) => key === "iran-saghf.inventory-history.v1")?.[1];
+        if (savedInventory) setInventory(JSON.parse(savedInventory));
+        if (savedHistory) setStockHistory(JSON.parse(savedHistory));
+      })
+      .catch(() => {})
+      .finally(() => { if (active) setInventoryLoaded(true); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!inventoryLoaded) return;
+    AsyncStorage.multiSet([
+      ["iran-saghf.inventory.v1", JSON.stringify(inventory)],
+      ["iran-saghf.inventory-history.v1", JSON.stringify(stockHistory)]
+    ]).catch(() => {});
+  }, [inventory, stockHistory, inventoryLoaded]);
   const [inventoryMode, setInventoryMode] = useState("all");
   const selectedOrder = useMemo(() => orders.find(order => order.id === selectedId) || null, [orders, selectedId]);
   const pending = orders.filter(order => order.status === "در انتظار بررسی فروشنده" || order.status === "نیازمند بررسی مجدد فروشنده");
