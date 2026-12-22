@@ -103,3 +103,26 @@ export async function getCurrentSession() {
     return null;
   }
 }
+
+
+async function adminRequest(path, body) {
+  const token = await SecureStore.getItemAsync(TOKEN_KEY);
+  if (!token) throw new Error("نشست مدیر معتبر نیست؛ دوباره وارد شوید.");
+  return request(path, { method: "POST", token, body });
+}
+
+export async function createAdminAccount({ phone, fullName, password }) {
+  const payload = await adminRequest("/v1/auth/admin/create", {
+    phone: normalizeIranianPhone(phone),
+    fullName: String(fullName || "").trim(),
+    password,
+  });
+  return payload.admin;
+}
+
+export async function transferAdminOwnership({ targetPhone, password }) {
+  return adminRequest("/v1/auth/admin/transfer-ownership", {
+    targetPhone: normalizeIranianPhone(targetPhone),
+    password,
+  });
+}
