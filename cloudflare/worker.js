@@ -244,6 +244,12 @@ export default {
       }
       return json({ ok: false, error: "not_found", message: "مسیر درخواستی وجود ندارد." }, 404, headers);
     } catch (error) {
+      console.error("[iran-saghf-api] request failed", {
+        method: request.method,
+        path: url.pathname,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
       return json({ ok: false, error: "server_error", message: "انجام درخواست ممکن نشد." }, 500, headers);
     }
   },
