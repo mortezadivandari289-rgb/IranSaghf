@@ -31,7 +31,7 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
       setSession(nextSession);
     });
     return () => listener.subscription.unsubscribe();
-  }, [adminOnly, onAuthorized]);
+  }, [adminOnly]);
 
   async function submit() {
     setMessage("");
@@ -80,6 +80,7 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
         <Text style={styles.description}>
           زیرساخت ورود آماده شده است؛ برای فعال‌شدن آن، ابتدا پروژه Supabase و تنظیمات اتصال طبق راهنمای مخزن انجام شود.
         </Text>
+        {!!adminOnly && <TouchableOpacity style={styles.switchButton} onPress={onCancel}><Text style={styles.switchText}>بازگشت</Text></TouchableOpacity>}
       </View>
     );
   }
