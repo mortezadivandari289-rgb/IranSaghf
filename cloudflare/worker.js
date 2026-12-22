@@ -28,17 +28,19 @@ function constantTimeEqual(a, b) {
   for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
-async function passwordHash(password, salt = randomHex(16)) {
+async function passwordHash(password, salt = randomHex(16), iterations = PBKDF2_ITERATIONS) {
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: hexToBytes(salt), iterations: PBKDF2_ITERATIONS }, key, 256);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: hexToBytes(salt), iterations }, key, 256);
   const digest = [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return `pbkdf2$${PBKDF2_ITERATIONS}$${salt}$${digest}`;
+  return `pbkdf2${iterations}${salt}${digest}`;
 }
 async function verifyPassword(password, stored) {
   if (typeof stored !== "string") return false;
-  const [scheme, iterations, salt, expected] = stored.split("$");
-  if (scheme !== "pbkdf2" || Number(iterations) !== PBKDF2_ITERATIONS || !salt || !expected) return false;
-  const actual = await passwordHash(password, salt);
+  const [scheme, iterationsText, salt, expected] = stored.split("$");
+  const iterations = Number(iterationsText);
+  // Accept existing hashes created before/after the PBKDF2 cost was tuned.
+  if (scheme !== "pbkdf2" || !Number.isInteger(iterations) || iterations < 10000 || iterations > 500000 || !salt || !expected) return false;
+  const actual = await passwordHash(password, salt, iterations);
   return constantTimeEqual(actual.split("$")[3], expected);
 }
 function normalizePhone(input) {
