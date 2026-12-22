@@ -10,7 +10,11 @@ const providers = {
   "compatible-rest": compatibleRestProvider,
 };
 
-const normalizeBaseUrl = (value) => String(value || "").trim().replace(/\\/+$/, "");
+function normalizeBaseUrl(value) {
+  let url = String(value || "").trim();
+  while (url.endsWith("/")) url = url.slice(0, -1);
+  return url;
+}
 
 export function getAvailableBackendProviders() {
   return Object.values(providers).map(({ id, label }) => ({ id, label }));
@@ -33,7 +37,7 @@ export async function testBackendConfig(config) {
   if (!provider) throw new Error("سرویس انتخاب‌شده پشتیبانی نمی‌شود.");
   if (config.provider !== "local") {
     const baseUrl = normalizeBaseUrl(config.baseUrl);
-    if (!/^https:\\/\\//i.test(baseUrl)) {
+    if (baseUrl.slice(0, 8).toLowerCase() !== "https://") {
       throw new Error("آدرس سرور باید با https:// شروع شود.");
     }
     return provider.testConnection({ baseUrl });
