@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform } from "react-native";
 import { I18nManager, ScrollView, StatusBar, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import AuthScreen from "./src/screens/AuthScreen";
+import { signOut } from "./src/services/auth";
 import SellerPanel from "./src/screens/SellerPanel";
 
 I18nManager.allowRTL(true);
@@ -112,6 +113,17 @@ function MainApp() {
     setNotice("پیشنهاد فروشنده تأیید شد.");
   }
 
+  async function leaveSeller() {
+    try { await signOut(); } catch {}
+    setAdminSession(null);
+    setRole(null);
+  }
+  async function leaveCustomer() {
+    try { await signOut(); } catch {}
+    setCustomerSession(null);
+    setRole(null);
+  }
+
 
   if (!role) return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
     <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
@@ -151,11 +163,11 @@ function MainApp() {
     <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
     <View style={s.header}>
       <View style={s.brandWrap}><Text style={s.brand}>ایران سقف</Text><Text style={s.caption}>محیط مدیریت فروشگاه</Text></View>
-      <TouchableOpacity style={s.cartTop} onPress={()=>{setRole(null);setAdminSession(null);}}><Text style={s.cartTopText}>خروج از پنل</Text></TouchableOpacity>
+      <TouchableOpacity style={s.cartTop} onPress={leaveSeller}><Text style={s.cartTopText}>خروج از پنل</Text></TouchableOpacity>
     </View>
     <KeyboardAvoidingView style={{flex:1}} behavior="height" keyboardVerticalOffset={0}>
       <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        <SellerPanel adminAuthenticated={adminSession?.user?.role === "admin"} orders={orders} products={products} onUpdateProducts={setProducts} notifications={notifications.filter(item=>item.audience==="all"||item.audience==="seller")} onBack={()=>setRole(null)} onUpdateOrder={(id,patch)=>{setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order));if(patch.status==="پیشنهاد قیمت و زمان ارسال شد")addNotification("پیشنهاد قیمت آماده شد",`فروشنده برای سفارش ${id} قیمت و زمان آماده‌سازی ثبت کرد.`,"customer");}}/>
+        <SellerPanel adminAuthenticated={adminSession?.user?.role === "admin"} orders={orders} products={products} onUpdateProducts={setProducts} notifications={notifications.filter(item=>item.audience==="all"||item.audience==="seller")} onBack={leaveSeller} onUpdateOrder={(id,patch)=>{setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order));if(patch.status==="پیشنهاد قیمت و زمان ارسال شد")addNotification("پیشنهاد قیمت آماده شد",`فروشنده برای سفارش ${id} قیمت و زمان آماده‌سازی ثبت کرد.`,"customer");}}/>
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;
@@ -251,7 +263,7 @@ function MainApp() {
           {notifications.filter(n=>n.audience==="all"||n.audience==="customer").length ? notifications.filter(n=>n.audience==="all"||n.audience==="customer").map(n=><View key={n.id} style={s.order}><Text style={s.orderId}>{n.title}</Text><Text style={s.orderItem}>{n.body}</Text><Text style={s.orderDate}>{n.date}{n.read?" · خوانده‌شده":" · جدید"}</Text></View>) : <Text style={s.note}>هنوز اعلانی ثبت نشده است.</Text>}
         </View>
       </>}
-      {active==="account" && <><Text style={s.heading}>حساب کاربری مشتری</Text><Text style={s.sub}>ورود یا ثبت‌نام مشتریان ایران سقف</Text><AuthScreen/><Button title="بازگشت به انتخاب فضای آزمایشی" secondary onPress={()=>setRole(null)}/></>}
+      {active==="account" && <><Text style={s.heading}>حساب کاربری مشتری</Text><Text style={s.sub}>{customerSession?.user?.fullName || "کاربر ایران سقف"}</Text><Text style={s.note}>شماره موبایل: {customerSession?.user?.phone || "—"}</Text><Text style={s.note}>وضعیت تأیید شماره: {customerSession?.user?.phoneVerified ? "تأییدشده" : "تأییدنشده"}</Text><Button title="خروج از حساب" secondary onPress={leaveCustomer}/></>}
       {!!notice && <TouchableOpacity onPress={()=>setNotice("")} style={s.notice}><Text style={s.noticeText}>{notice}  ×</Text></TouchableOpacity>}
     </ScrollView>
 
