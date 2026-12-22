@@ -28,6 +28,7 @@ function Quantity({ value, onMinus, onPlus }) {
 function MainApp() {
   const sellerScrollRef = useRef(null);
   const [role,setRole] = useState(null);
+  const [adminSession,setAdminSession] = useState(null);
   const [products,setProducts] = useState(PRODUCTS);
   const [productsLoaded,setProductsLoaded] = useState(false);
   useEffect(()=>{ let active=true; AsyncStorage.getItem("iran-saghf.products.v1").then(raw=>{ if(active && raw){ const saved=JSON.parse(raw); if(Array.isArray(saved) && !(saved.length===8 && saved.every(p=>String(p.id).startsWith("p")))) setProducts(saved); } }).catch(()=>{}).finally(()=>{if(active)setProductsLoaded(true);}); return ()=>{active=false;}; },[]);
@@ -123,11 +124,18 @@ function MainApp() {
         <Text style={{color:DARK,fontSize:17,fontWeight:"900"}}>پنل مشتری</Text>
         <Text style={{color:"#737C85",fontSize:11,marginTop:5}}>مشاهده کالاها، سبد خرید و ثبت و پیگیری سفارش</Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={()=>{setRole("seller");setActive("seller");}} style={{backgroundColor:"#FFF1E7",borderRadius:16,padding:18,marginTop:12,borderWidth:1,borderColor:"#F5D4BD",alignItems:"flex-end"}}>
+      <TouchableOpacity onPress={()=>{setRole("seller-auth");setActive("seller");}} style={{backgroundColor:"#FFF1E7",borderRadius:16,padding:18,marginTop:12,borderWidth:1,borderColor:"#F5D4BD",alignItems:"flex-end"}}>
         <Text style={{color:DARK,fontSize:17,fontWeight:"900"}}>پنل فروشنده</Text>
         <Text style={{color:"#8B4A1D",fontSize:11,marginTop:5}}>مدیریت درخواست‌ها، قیمت‌گذاری و زمان آماده‌سازی</Text>
       </TouchableOpacity>
-      <Text style={{color:"#89919A",fontSize:10,lineHeight:18,textAlign:"right",marginTop:16}}>نسخه آزمایشی: انتخاب پنل برای تست رابط کاربری است و هنوز ورود و مجوزهای واقعی فروشنده فعال نشده‌اند.</Text>
+      <Text style={{color:"#89919A",fontSize:10,lineHeight:18,textAlign:"right",marginTop:16}}>ورود به پنل فروشنده فقط با حسابی امکان‌پذیر است که مدیر اصلی در سامانه مجوز داده باشد.</Text>
+    </View>
+  </SafeAreaView>;
+
+  if (role === "seller-auth") return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
+    <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
+    <View style={{flex:1,padding:18,justifyContent:"center"}}>
+      <AuthScreen adminOnly onAuthorized={session=>{setAdminSession(session);setRole("seller");}} onCancel={()=>setRole(null)}/>
     </View>
   </SafeAreaView>;
 
@@ -135,11 +143,11 @@ function MainApp() {
     <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
     <View style={s.header}>
       <View style={s.brandWrap}><Text style={s.brand}>ایران سقف</Text><Text style={s.caption}>محیط مدیریت فروشگاه</Text></View>
-      <TouchableOpacity style={s.cartTop} onPress={()=>setRole(null)}><Text style={s.cartTopText}>خروج از پنل</Text></TouchableOpacity>
+      <TouchableOpacity style={s.cartTop} onPress={()=>{setRole(null);setAdminSession(null);}}><Text style={s.cartTopText}>خروج از پنل</Text></TouchableOpacity>
     </View>
     <KeyboardAvoidingView style={{flex:1}} behavior="height" keyboardVerticalOffset={0}>
       <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        <SellerPanel orders={orders} products={products} onUpdateProducts={setProducts} notifications={notifications.filter(item=>item.audience==="all"||item.audience==="seller")} onBack={()=>setRole(null)} onUpdateOrder={(id,patch)=>{setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order));if(patch.status==="پیشنهاد قیمت و زمان ارسال شد")addNotification("پیشنهاد قیمت آماده شد",`فروشنده برای سفارش ${id} قیمت و زمان آماده‌سازی ثبت کرد.`,"customer");}}/>
+        <SellerPanel adminAuthenticated={adminSession?.user?.app_metadata?.iran_saghf_role === "admin"} orders={orders} products={products} onUpdateProducts={setProducts} notifications={notifications.filter(item=>item.audience==="all"||item.audience==="seller")} onBack={()=>setRole(null)} onUpdateOrder={(id,patch)=>{setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order));if(patch.status==="پیشنهاد قیمت و زمان ارسال شد")addNotification("پیشنهاد قیمت آماده شد",`فروشنده برای سفارش ${id} قیمت و زمان آماده‌سازی ثبت کرد.`,"customer");}}/>
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;
