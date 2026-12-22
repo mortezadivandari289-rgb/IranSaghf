@@ -78,7 +78,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
       </View>
       <Action title="خروج از پنل فروشنده" secondary onPress={onBack}/>
     </View>
-    <View style={s.demo}><Text style={s.demoText}>نسخه آزمایشی محلی: دسترسی این صفحه هنوز احراز هویت مدیریتی واقعی ندارد و سفارش‌ها بین دستگاه‌ها همگام نمی‌شوند.</Text></View>
+    <View style={s.demo}><Text style={s.demoText}>ورود مدیر از طریق Cloudflare احراز هویت می‌شود؛ سفارش‌ها و موجودی هنوز محلی هستند و همگام‌سازی ابری در مرحله بعد انجام می‌شود.</Text></View>
     {selectedOrder ? <View style={s.detail}>
       <TouchableOpacity onPress={()=>setSelectedId(null)}><Text style={s.back}>← بازگشت به فهرست سفارش‌ها</Text></TouchableOpacity>
       <Text style={s.detailTitle}>سفارش {selectedOrder.id}</Text>
