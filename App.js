@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Image, KeyboardAvoidingView, Platform } from "react-native";
+import { KeyboardAvoidingView, Platform } from "react-native";
 import { I18nManager, ScrollView, StatusBar, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import AuthScreen from "./src/screens/AuthScreen";
@@ -49,10 +49,9 @@ function productImageIndex(p) {
 }
 function ProductImage({ product }) {
   const index = productImageIndex(product);
-  const cell = 94;
-  return <View style={{ width: "100%", height: "100%", overflow: "hidden", backgroundColor: "#E8F3FA" }}>
-    <Image source={require("./assets/catalog-products-sprite.jpg")} resizeMode="stretch"
-      style={{ width: cell * 4, height: cell * 4, transform: [{ translateX: -(index % 4) * cell }, { translateY: -Math.floor(index / 4) * cell }] }} />
+  const symbols = ["▤", "╱", "▦", "▥", "⌁", "🔩", "⚙", "▰", "◫", "▧", "▥", "▱", "▤", "⌖", "🧰", "▣"];
+  return <View style={{ width: "100%", height: "100%", overflow: "hidden", backgroundColor: "#E8F3FA", alignItems: "center", justifyContent: "center" }}>
+    <NativeText style={{ color: "#258CCB", fontSize: 46, fontWeight: "700" }}>{symbols[index] || "▦"}</NativeText>
   </View>;
 }
 
