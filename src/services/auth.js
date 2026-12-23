@@ -24,11 +24,14 @@ export function normalizeIranianPhone(input) {
   return phone;
 }
 
-async function request(path, { method = "GET", body, token, headers: extraHeaders = {}, timeoutMs = 12000 } = {}) {
+async function request(path, { method = "GET", body, token, headers: extraHeaders = {}, timeoutMs = 12000, signal } = {}) {
   const startedAt = Date.now();
   const controller = new AbortController();
   let stage = "fetch";
   let timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const abortFromCaller = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener("abort", abortFromCaller);
 
   const diagnosticError = (code, message, cause) => {
     const elapsed = Date.now() - startedAt;
@@ -97,6 +100,7 @@ async function request(path, { method = "GET", body, token, headers: extraHeader
     throw diagnosticError("NET-05", `خطای پیش‌بینی‌نشده در مرحله ${stage}؛ نوع خطا: ${cause?.name || "نامشخص"}.`, cause);
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener("abort", abortFromCaller);
   }
 }
 async function persistSession(payload) {
@@ -159,7 +163,7 @@ export async function signOut(role) {
   }
 }
 
-export async function getCurrentSession({ timeoutMs = 7000, role } = {}) {
+export async function getCurrentSession({ timeoutMs = 7000, role, signal } = {}) {
   const preferredKey = tokenKeyForRole(role);
   const keys = preferredKey ? [preferredKey, LEGACY_TOKEN_KEY] : [CUSTOMER_TOKEN_KEY, ADMIN_TOKEN_KEY, LEGACY_TOKEN_KEY];
   let token = null;
@@ -170,7 +174,7 @@ export async function getCurrentSession({ timeoutMs = 7000, role } = {}) {
   }
   if (!token) return null;
   try {
-    const payload = await request("/v1/auth/me", { token, timeoutMs });
+    const payload = await request("/v1/auth/me", { token, timeoutMs, signal });
     const actualKey = tokenKeyForRole(payload.user?.role);
     if (actualKey && sourceKey !== actualKey) {
       await SecureStore.setItemAsync(actualKey, token);
