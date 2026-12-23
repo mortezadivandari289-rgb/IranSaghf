@@ -4,8 +4,9 @@ import BackendSettings from "./BackendSettings";
 import { createAdminAccount, transferAdminOwnership } from "../services/auth";
 import { ScrollView, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
 
-function Text({ style, ...props }) { return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />; }
-function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />; }
+function fontFamilyForWeight(weight) { const value = Number(weight || 400); return value >= 700 ? "Vazirmatn_700Bold" : value >= 500 ? "Vazirmatn_500Medium" : value <= 300 ? "Vazirmatn_300Light" : "Vazirmatn_400Regular"; }
+function Text({ style, ...props }) { const flat = StyleSheet.flatten(style) || {}; return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl", fontFamily: fontFamilyForWeight(flat.fontWeight) }, style]} />; }
+function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[{ textAlign: "right", writingDirection: "rtl", fontFamily: "Vazirmatn_400Regular" }, style]} />; }
 
 const ORANGE = "#258CCB";
 const DARK = "#15344B";

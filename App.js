@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useFonts } from "@expo-google-fonts/vazirmatn/useFonts";
+import { Vazirmatn_300Light, Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold } from "@expo-google-fonts/vazirmatn";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { KeyboardAvoidingView, Platform } from "react-native";
 import { I18nManager, ScrollView, StatusBar, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
@@ -11,8 +13,9 @@ I18nManager.allowRTL(true);
 I18nManager.forceRTL(true);
 
 // Apply Persian RTL defaults to every text node and input, including nested cards.
-function Text({ style, ...props }) { return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />; }
-function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />; }
+function fontFamilyForWeight(weight) { const value = Number(weight || 400); return value >= 700 ? "Vazirmatn_700Bold" : value >= 500 ? "Vazirmatn_500Medium" : value <= 300 ? "Vazirmatn_300Light" : "Vazirmatn_400Regular"; }
+function Text({ style, ...props }) { const flat = StyleSheet.flatten(style) || {}; return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl", fontFamily: fontFamilyForWeight(flat.fontWeight) }, style]} />; }
+function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[{ textAlign: "right", writingDirection: "rtl", fontFamily: "Vazirmatn_400Regular" }, style]} />; }
 
 const ORANGE = "#258CCB";
 const DARK = "#15344B";
@@ -172,7 +175,7 @@ function MainApp() {
   }
 
 
-  if (!role) return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
+  if (!fontsLoaded) return <SafeAreaView style={s.safe}><View style={{flex:1,alignItems:"center",justifyContent:"center"}}><NativeText style={{fontFamily:"Vazirmatn_500Medium",color:DARK}}>در حال آماده‌سازی فونت برنامه...</NativeText></View></SafeAreaView>;\n\n  if (!role) return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
     <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
     <View style={{flex:1,justifyContent:"center",padding:22}}>
       <View style={{backgroundColor:DARK,borderRadius:20,padding:22,alignItems:"flex-end"}}>

@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { bootstrapAdmin, getAdminBootstrapStatus, getCurrentSession, registerWithPhone, signInWithPhone, signOut } from "../services/auth";
 
-const ORANGE = "#258CCB";
+function fontFamilyForWeight(weight) { const value = Number(weight || 400); return value >= 700 ? "Vazirmatn_700Bold" : value >= 500 ? "Vazirmatn_500Medium" : value <= 300 ? "Vazirmatn_300Light" : "Vazirmatn_400Regular"; }\nfunction Text({ style, ...props }) { const flat = StyleSheet.flatten(style) || {}; return <NativeText {...props} style={[{ fontFamily: fontFamilyForWeight(flat.fontWeight), textAlign:"right", writingDirection:"rtl" }, style]} />; }\nfunction TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[{ fontFamily:"Vazirmatn_400Regular", textAlign:"right", writingDirection:"rtl" }, style]} />; }\n\nconst ORANGE = "#258CCB";
 const DARK = "#15344B";
 
 export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }) {
