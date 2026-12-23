@@ -32,29 +32,28 @@ function Quantity({ value, onMinus, onPlus }) {
 function productImageIndex(p) {
   const name = String(p.name || "");
   const sub = String(p.subCategory || "");
-  const category = String(p.mainCategory || p.category || "");
-  const value = name + " " + sub + " " + category;
+  const value = name + " " + sub;
   if (/پانل|گچ.?برگ|کناف/.test(value)) return 0;
-  if (/استاد|رانر|سازه|پروفیل|CW|UW|F47/.test(value)) return 1;
-  if (/تایل|آکوستیک|شبکه سقف/.test(value)) return 2;
-  if (/طلق|پلی.?کربنات/.test(value)) return 3;
-  if (/پیچ|اسکرو/.test(value)) return 4;
-  if (/میخ|چاشنی|رول.?پلاک|انکر/.test(value)) return 5;
-  if (/بتونه|درزگیر|ماستیک|نوار/.test(value)) return 6;
-  if (/پشم|عایق|الیاف|مینرال/.test(value)) return 7;
-  if (/براکت|کلیپس|بست|اتصال|آویز|فنر/.test(value)) return 8;
-  if (/نبشی|لبه.?یو|ترانک|قرنیز|گوشه.?گیر/.test(value)) return 9;
+  if (/استاد|رانر|سازه|پروفیل/.test(value)) return 1;
+  if (/تایل|آکوستیک/.test(value)) return 2;
+  if (/طلق/.test(value)) return 3;
+  if (/پشم سنگ|عایق/.test(value)) return 4;
+  if (/بتونه|درزگیر|نوار/.test(value)) return 5;
+  if (/پیچ|رولپلاک|میخ|چاشنی/.test(value)) return 6;
+  if (/براکت|کلیپس|اتصال/.test(value)) return 7;
+  if (/آویز|فنر|سیم/.test(value)) return 8;
+  if (/نبشی|لبه یو|ترانک|قرنیز/.test(value)) return 9;
   if (/دریچه|بازدید/.test(value)) return 10;
-  if (/دیوارپوش|دکور|MDF|طرح چوب/.test(value)) return 11;
-  if (/آسمان مجازی|آسمان مولتی/.test(value)) return 12;
-  if (/LED|ال.?ای.?دی|روشنایی|چراغ/.test(value)) return 13;
-  if (/شبکه|سقف کاذب/.test(value)) return 14;
-  if (/متعلقات|ملزومات|ابزارآلات/.test(value)) return 15;
+  if (/آسمان مجازی|آسمان مولتی/.test(value)) return 11;
+  if (/دیوارپوش|MDF|چوب/.test(value)) return 12;
+  if (/شبکه|دیبلو|مش بور/.test(value)) return 13;
+  if (/گوشه.?گیر|پروفیل.?لبه/.test(value)) return 14;
+  if (/HT|آی.?تی/.test(value)) return 15;
   return 1;
 }
 function ProductImage({ product }) {
   const index = productImageIndex(product);
-  const symbols = ["▤", "╱", "▦", "▥", "⌁", "⌖", "▱", "▧", "⌑", "⌜", "▣", "▤", "☁", "▤", "▦", "◈"];
+  const symbols = ["▤", "╱", "▦", "▱", "▧", "◫", "⌁", "⌑", "⌖", "⌜", "▣", "☁", "▥", "▦", "⌞", "▰"];
   return <View style={{ width: "100%", height: "100%", overflow: "hidden", backgroundColor: "#E8F3FA", alignItems: "center", justifyContent: "center" }}>
     <NativeText style={{ color: "#258CCB", fontSize: 46, fontWeight: "700" }}>{symbols[index] || "▦"}</NativeText>
   </View>;
