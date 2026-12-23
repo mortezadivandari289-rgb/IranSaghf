@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, TextInput, TouchableOpacity, View, ActivityIndicator } from "react-native";
+import { StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View, ActivityIndicator } from "react-native";
+
+function fontFamilyForWeight(weight) { const value = Number(weight || 400); return value >= 700 ? "Vazirmatn_700Bold" : value >= 500 ? "Vazirmatn_500Medium" : value <= 300 ? "Vazirmatn_300Light" : "Vazirmatn_400Regular"; }
+function Text({ style, ...props }) { const flat = StyleSheet.flatten(style) || {}; return <NativeText {...props} style={[{ fontFamily: fontFamilyForWeight(flat.fontWeight), textAlign: "right", writingDirection: "rtl" }, style]} />; }
+function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[{ fontFamily: "Vazirmatn_400Regular", textAlign: "right", writingDirection: "rtl" }, style]} />; }
 import { getBackendConfig, getAvailableBackendProviders, testBackendConfig, saveBackendConfig } from "../services/backend";
 
-const DARK = "#20252B";
-const ORANGE = "#F07824";
+const DARK = "#15344B";
+const ORANGE = "#258CCB";
 
 export default function BackendSettings({ onBack }) {
   const [config, setConfig] = useState({ provider: "local", baseUrl: "" });
@@ -75,27 +79,27 @@ export default function BackendSettings({ onBack }) {
 }
 
 const s = StyleSheet.create({
-  card:{backgroundColor:"#fff",borderRadius:14,borderWidth:1,borderColor:"#E7E9EB",padding:14,marginTop:8},
+  card:{backgroundColor:"rgba(255,255,255,0.78)",borderRadius:20,borderWidth:1,borderColor:"rgba(255,255,255,0.96)",padding:16,marginTop:8,shadowColor:"#15344B",shadowOpacity:0.08,shadowRadius:14,elevation:3},
   title:{fontSize:17,fontWeight:"900",color:DARK,textAlign:"right"},
   note:{fontSize:10,color:"#78828B",textAlign:"right",lineHeight:18,marginTop:7},
   label:{fontSize:11,color:DARK,fontWeight:"800",textAlign:"right",marginTop:16,marginBottom:7},
-  choice:{minHeight:43,borderWidth:1,borderColor:"#E2E5E8",borderRadius:10,paddingHorizontal:12,marginTop:7,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
-  choiceOn:{borderColor:ORANGE,backgroundColor:"#FFF8F3"},
+  choice:{minHeight:46,borderWidth:1,borderColor:"rgba(255,255,255,0.96)",backgroundColor:"rgba(235,246,252,0.64)",borderRadius:14,paddingHorizontal:12,marginTop:7,flexDirection:"row",alignItems:"center",justifyContent:"space-between",direction:"rtl"},
+  choiceOn:{borderColor:ORANGE,backgroundColor:"rgba(226,243,253,0.96)"},
   choiceText:{fontSize:11,color:"#59636D",textAlign:"right"},
   choiceTextOn:{color:DARK,fontWeight:"900"},
   radio:{fontSize:16,color:"#89919A"},
-  input:{height:45,borderWidth:1,borderColor:"#E0E4E7",borderRadius:9,paddingHorizontal:10,color:DARK,textAlign:"left",writingDirection:"ltr",backgroundColor:"#FAFBFC"},
-  warning:{backgroundColor:"#FFF1E7",borderRadius:10,padding:10,marginTop:12},
-  warningText:{fontSize:10,color:"#8B4A1D",textAlign:"right",lineHeight:18},
-  message:{backgroundColor:"#EEF0F2",borderRadius:10,padding:10,marginTop:12},
-  success:{backgroundColor:"#EAF6EF"},
-  error:{backgroundColor:"#FCEDEC"},
+  input:{height:46,borderWidth:1,borderColor:"rgba(255,255,255,0.96)",borderRadius:14,paddingHorizontal:12,color:DARK,textAlign:"left",writingDirection:"ltr",backgroundColor:"rgba(235,246,252,0.72)"},
+  warning:{backgroundColor:"rgba(226,243,253,0.9)",borderWidth:1,borderColor:"rgba(37,140,203,0.16)",borderRadius:14,padding:12,marginTop:12},
+  warningText:{fontSize:10,color:"#31566E",textAlign:"right",lineHeight:19},
+  message:{backgroundColor:"rgba(235,246,252,0.86)",borderWidth:1,borderColor:"rgba(21,52,75,0.08)",borderRadius:14,padding:12,marginTop:12},
+  success:{backgroundColor:"rgba(226,243,253,0.9)"},
+  error:{backgroundColor:"rgba(252,237,235,0.92)"},
   messageText:{fontSize:10,color:DARK,textAlign:"right",lineHeight:18},
-  button:{minHeight:43,backgroundColor:ORANGE,borderRadius:10,alignItems:"center",justifyContent:"center",marginTop:10,paddingHorizontal:12},
-  secondary:{backgroundColor:"#EEF0F2"},
+  button:{minHeight:46,backgroundColor:ORANGE,borderRadius:15,alignItems:"center",justifyContent:"center",marginTop:10,paddingHorizontal:12},
+  secondary:{backgroundColor:"rgba(230,242,250,0.95)"},
   buttonText:{fontSize:11,color:"#fff",fontWeight:"800"},
   secondaryText:{color:DARK},
   disabled:{opacity:.5},
-  back:{paddingVertical:12,alignItems:"center"},
+  back:{paddingVertical:13,alignItems:"center"},
   backText:{fontSize:11,color:ORANGE,fontWeight:"800"}
 });
