@@ -36,9 +36,17 @@ async function passwordHash(password, salt = randomHex(16), iterations = PBKDF2_
 }
 async function verifyPassword(password, stored) {
   if (typeof stored !== "string") return false;
-  const [scheme, iterationsText, salt, expected] = stored.split("$");
+  let scheme, iterationsText, salt, expected;
+  if (stored.includes("$")) {
+    [scheme, iterationsText, salt, expected] = stored.split("$");
+  } else {
+    // Backward compatibility with hashes created by the earlier delimiter-free serializer.
+    const legacy = stored.match(/^pbkdf2(\\d{5,6})([0-9a-f]{32})([0-9a-f]{64})$/i);
+    if (!legacy) return false;
+    [, iterationsText, salt, expected] = legacy;
+    scheme = "pbkdf2";
+  }
   const iterations = Number(iterationsText);
-  // Accept existing hashes created before/after the PBKDF2 cost was tuned.
   if (scheme !== "pbkdf2" || !Number.isInteger(iterations) || iterations < 10000 || iterations > 500000 || !salt || !expected) return false;
   const actual = await passwordHash(password, salt, iterations);
   return constantTimeEqual(actual.split("$")[3], expected);
