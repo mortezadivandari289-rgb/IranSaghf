@@ -17,10 +17,10 @@ function fontFamilyForWeight(weight) {
 }
 function Text({ style, ...props }) {
   const flat = StyleSheet.flatten(style) || {};
-  return <NativeText {...props} style={[{ fontFamily: fontFamilyForWeight(flat.fontWeight), textAlign: "right", writingDirection: "rtl" }, style]} />;
+  return <NativeText {...props} style={[style, { fontFamily: fontFamilyForWeight(flat.fontWeight), textAlign: "right", writingDirection: "rtl" }]} />;
 }
 function TextInput({ style, ...props }) {
-  return <NativeTextInput {...props} style={[{ fontFamily: "Vazirmatn_400Regular", textAlign: "right", writingDirection: "rtl" }, style]} />;
+  return <NativeTextInput {...props} style={[style, { fontFamily: "Vazirmatn_400Regular", textAlign: "right", writingDirection: "rtl" }]} />;
 }
 
 const ORANGE = "#258CCB";
@@ -132,7 +132,10 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
     );
   }
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.card}>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.screen}>
+      <View style={styles.brandPanel}><Text style={styles.brandEyebrow}>IRAN SAGHF</Text><Text style={styles.brandTitle}>ایران سقف</Text><Text style={styles.brandSubtitle}>{adminOnly ? "مدیریت امن فروشگاه" : "ورود به حساب کاربری مشتری"}</Text></View>
+      <View style={styles.card}>
+      <Text style={styles.formEyebrow}>{adminOnly ? "پنل مدیریت" : "پنل مشتری"}</Text>
       <Text style={styles.title}>{adminOnly ? (bootstrapMode ? "راه‌اندازی اولین مدیر" : "ورود امن مدیر فروشگاه") : mode === "login" ? "ورود به حساب مشتری" : "ثبت‌نام مشتری"}</Text>
       {checkingSession && <Text style={styles.hint}>در حال بررسی نشست قبلی؛ صفحه ورود آماده استفاده است.</Text>}
       {((!adminOnly && mode === "register") || (adminOnly && bootstrapMode)) && (
@@ -152,17 +155,24 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
       {adminOnly && <TouchableOpacity style={styles.switchButton} onPress={onCancel}><Text style={styles.switchText}>بازگشت</Text></TouchableOpacity>}
       {!adminOnly && <Text style={styles.hint}>توجه: تا زمان راه‌اندازی تأیید پیامکی، مالکیت شماره موبایل تأیید نمی‌شود.</Text>}
       {adminOnly && <Text style={styles.hint}>{bootstrapMode ? "این راه‌اندازی فقط یک بار انجام می‌شود. کلید محرمانه را از تنظیمات Cloudflare دریافت کنید و در اختیار دیگران نگذارید." : "ورود مدیر فقط برای حسابی امکان‌پذیر است که قبلاً توسط مالک سامانه ایجاد شده باشد."}</Text>}
+      </View>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: "rgba(255,255,255,0.78)", borderRadius: 22, padding: 20, marginTop: 16, borderWidth: 1, borderColor: "rgba(255,255,255,0.96)", shadowColor: "#15344B", shadowOpacity: 0.1, shadowRadius: 16, elevation: 4 },
+  screen:{width:"100%",direction:"rtl"},
+  brandPanel:{backgroundColor:"#102D43",borderRadius:24,padding:22,alignItems:"flex-end",marginBottom:14,shadowColor:"#102D43",shadowOpacity:0.16,shadowRadius:16,elevation:5},
+  brandEyebrow:{color:"#70C2E8",fontSize:10,fontWeight:"900",letterSpacing:1.4},
+  brandTitle:{color:"#FFFFFF",fontSize:27,fontWeight:"900",marginTop:6},
+  brandSubtitle:{color:"#D8E5ED",fontSize:11,marginTop:5},
+  formEyebrow:{color:"#1685BC",fontSize:11,fontWeight:"900",textAlign:"right",marginBottom:5},
+  card: { backgroundColor: "#FFFFFF", borderRadius:22, padding:20, marginTop:0, borderWidth:1, borderColor:"#E4EDF2", shadowColor:"#15344B", shadowOpacity:0.08, shadowRadius:16, elevation:4 },
   notice: { backgroundColor: "rgba(255,255,255,0.78)", borderRadius: 22, padding: 22, marginTop: 18, alignItems: "stretch", borderWidth: 1, borderColor: "rgba(255,255,255,0.96)", shadowColor: "#15344B", shadowOpacity: 0.1, shadowRadius: 16, elevation: 4 },
-  title: { color: DARK, fontSize: 19, fontWeight: "800", textAlign: "right", marginBottom: 14 },
+  title: { color: DARK, fontSize: 21, fontWeight: "900", textAlign: "right", marginBottom: 16 },
   description: { color: "#68717A", fontSize: 13, lineHeight: 23, textAlign: "right", marginTop: 10 },
-  input: { minHeight: 50, borderWidth: 1, borderColor: "rgba(255,255,255,0.96)", borderRadius: 15, paddingHorizontal: 14, marginBottom: 12, color: DARK, backgroundColor: "rgba(235,246,252,0.72)", textAlign: "right", writingDirection: "rtl" },
-  primaryButton: { minHeight: 48, borderRadius: 12, backgroundColor: ORANGE, alignItems: "center", justifyContent: "center", marginTop: 4 },
+  input: { minHeight: 52, borderWidth: 1, borderColor: "#DFE9EF", borderRadius: 14, paddingHorizontal: 14, marginBottom: 13, color: DARK, backgroundColor: "#F6FAFC", textAlign: "right", writingDirection: "rtl" },
+  primaryButton: { minHeight: 52, borderRadius: 14, backgroundColor: "#167FB5", alignItems: "center", justifyContent: "center", marginTop: 7, shadowColor:"#167FB5",shadowOpacity:0.18,shadowRadius:8,elevation:2 },
   primaryButtonText: { color: "#fff", fontSize: 14, fontWeight: "800" },
   switchButton: { alignItems: "center", paddingVertical: 15 },
   switchText: { color: ORANGE, fontSize: 13, fontWeight: "700" },
