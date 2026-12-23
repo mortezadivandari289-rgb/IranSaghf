@@ -40,7 +40,7 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
     }
 
     const checkAttempt = authAttemptRef.current;
-    getCurrentSession({ timeoutMs: 7000 })
+    getCurrentSession({ timeoutMs: 7000, role: adminOnly ? "admin" : "customer" })
       .then((current) => {
         if (!active || authAttemptRef.current !== checkAttempt || !current) return;
         const expected = adminOnly ? "admin" : "customer";
@@ -90,7 +90,7 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
       }
       const next = result.session;
       if (next?.user?.role !== (adminOnly ? "admin" : "customer")) {
-        await signOut();
+        await signOut(next.user?.role);
         throw new Error("نوع حساب کاربری برای این بخش مجاز نیست.");
       }
       setSession(next);
@@ -115,7 +115,7 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
         <Text style={styles.description}>حساب شما با شماره {session.user?.phone || ""} وارد شده است.</Text>
         <TouchableOpacity style={styles.primaryButton} onPress={async () => {
           setBusy(true);
-          try { await signOut(); setSession(null); setMessage("از حساب خارج شدید."); }
+          try { await signOut(session.user?.role); setSession(null); setMessage("از حساب خارج شدید."); }
           catch (error) { setMessage(error?.message || "خروج انجام نشد."); }
           finally { setBusy(false); }
         }} disabled={busy}>
