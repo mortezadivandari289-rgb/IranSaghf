@@ -42,7 +42,7 @@ import PRODUCTS, { CATEGORIES } from "./src/data/products";
 const TABS = [["home","خانه","⌂"],["products","محصولات","▦"],["orders","سفارش‌ها","▤"],["tasks","کارتابل","☷"],["account","حساب من","●"]];
 
 function Button({ title, onPress, small=false, secondary=false }) {
-  return <TouchableOpacity accessibilityRole="button" onPress={onPress} style={[s.button, small && s.buttonSmall, secondary && s.buttonSecondary]}><Text style={[s.buttonText, secondary && s.buttonSecondaryText]}>{title}</Text></TouchableOpacity>;
+  return <TouchableOpacity accessibilityRole="button" onPress={onPress} style={[secondary ? surfaces.secondaryButton : surfaces.primaryButton, s.button, small && s.buttonSmall, secondary && s.buttonSecondary]}><Text style={[s.buttonText, secondary && s.buttonSecondaryText]}>{title}</Text></TouchableOpacity>;
 }
 function Quantity({ value, onMinus, onPlus }) {
   return <View style={s.qtyRow}><TouchableOpacity accessibilityRole="button" accessibilityLabel="کاهش تعداد" style={s.qtyBtn} onPress={onMinus}><Text style={s.qtyBtnText}>−</Text></TouchableOpacity><Text style={s.qtyValue}>{value}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="افزایش تعداد" style={s.qtyBtn} onPress={onPlus}><Text style={s.qtyBtnText}>+</Text></TouchableOpacity></View>;
