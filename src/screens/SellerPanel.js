@@ -5,8 +5,8 @@ import { createAdminAccount, transferAdminOwnership } from "../services/auth";
 import { ScrollView, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
 
 function fontFamilyForWeight(weight) { const value = Number(weight || 400); return value >= 700 ? "Vazirmatn_700Bold" : value >= 500 ? "Vazirmatn_500Medium" : value <= 300 ? "Vazirmatn_300Light" : "Vazirmatn_400Regular"; }
-function Text({ style, ...props }) { const flat = StyleSheet.flatten(style) || {}; return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl", fontFamily: fontFamilyForWeight(flat.fontWeight) }, style]} />; }
-function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[{ textAlign: "right", writingDirection: "rtl", fontFamily: "Vazirmatn_400Regular" }, style]} />; }
+function Text({ style, ...props }) { const flat = StyleSheet.flatten(style) || {}; return <NativeText {...props} style={[style, { textAlign: "right", writingDirection: "rtl", fontFamily: fontFamilyForWeight(flat.fontWeight) }]} />; }
+function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[style, { textAlign: "right", writingDirection: "rtl", fontFamily: "Vazirmatn_400Regular" }]} />; }
 
 const ORANGE = "#258CCB";
 const DARK = "#15344B";
@@ -131,16 +131,20 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
         <Text style={s.help}>برای هر قلم، قیمت واحد و تعداد روز آماده‌سازی را وارد کنید. برای تحویل همان‌روز، عدد ۰ را ثبت کنید.</Text>
       </>}
     </View> : <>
-      <View style={s.stats}>
-        <View style={s.stat}><Text style={s.statNumber}>{pending.length}</Text><Text style={s.statLabel}>در انتظار بررسی</Text></View>
-        <View style={s.stat}><Text style={s.statNumber}>{quoted.length}</Text><Text style={s.statLabel}>پیشنهاد ارسال‌شده</Text></View>
-        <View style={s.stat}><Text style={s.statNumber}>{orders.length}</Text><Text style={s.statLabel}>کل سفارش‌ها</Text></View>
-      </View>
-      <Text style={s.section}>بخش‌های مدیریت فروشگاه</Text>
-      <View style={s.moduleGrid}>
-        {[["products","مدیریت کالاها","ویرایش، گروه‌بندی و افزودن کالا","▦",products.length],["inventory","انبارداری","ثبت موجودی و سوابق","▤",Object.keys(inventory).length],["orders","سفارشات مشتریان","بررسی درخواست‌ها و ارسال پیش‌فاکتور","☷",pending.length],...(adminAuthenticated ? [["backend","تنظیمات اتصال سرور","تغییر سرویس و آزمایش اتصال","⇄",""]]:[]),...(adminSession?.user?.isOwner ? [["admins","مدیریت مدیران","افزودن مدیر و انتقال مالکیت","♙",""]]:[])].map(([key,title,desc,symbol,count])=><TouchableOpacity key={key} style={[s.moduleCard,activeSection===key&&s.moduleCardOn]} onPress={()=>setActiveSection(key)}><Text style={s.moduleSymbol}>{symbol}</Text><Text style={s.moduleTitle}>{title}</Text><Text style={s.moduleDesc}>{desc}</Text>{count!=="" && <Text style={s.moduleCount}>{count} مورد</Text>}</TouchableOpacity>)}
-      </View>
-      {activeSection && <TouchableOpacity style={s.moduleBack} onPress={()=>{setActiveSection(null);setSelectedId(null);setEditingProduct(null);}}><Text style={s.moduleBackText}>← بازگشت به بخش‌های مدیریت</Text></TouchableOpacity>}
+      {!activeSection ? <>
+        <View style={s.stats}>
+          <View style={s.stat}><Text style={s.statNumber}>{pending.length}</Text><Text style={s.statLabel}>در انتظار بررسی</Text></View>
+          <View style={s.stat}><Text style={s.statNumber}>{quoted.length}</Text><Text style={s.statLabel}>پیشنهاد ارسال‌شده</Text></View>
+          <View style={s.stat}><Text style={s.statNumber}>{orders.length}</Text><Text style={s.statLabel}>کل سفارش‌ها</Text></View>
+        </View>
+        <Text style={s.section}>بخش‌های مدیریت فروشگاه</Text>
+        <View style={s.moduleGrid}>
+          {[["products","مدیریت کالاها","ویرایش، گروه‌بندی و افزودن کالا","▦",products.length],["inventory","انبارداری","ثبت موجودی و سوابق","▤",Object.keys(inventory).length],["orders","سفارشات مشتریان","بررسی درخواست‌ها و ارسال پیش‌فاکتور","☷",pending.length],...(adminAuthenticated ? [["backend","تنظیمات اتصال سرور","تغییر سرویس و آزمایش اتصال","⇄",""]]:[]),...(adminSession?.user?.isOwner ? [["admins","مدیریت مدیران","افزودن مدیر و انتقال مالکیت","♙",""]]:[])].map(([key,title,desc,symbol,count])=><TouchableOpacity key={key} style={s.moduleCard} onPress={()=>setActiveSection(key)}><Text style={s.moduleSymbol}>{symbol}</Text><Text style={s.moduleTitle}>{title}</Text><Text style={s.moduleDesc}>{desc}</Text>{count!=="" && <Text style={s.moduleCount}>{count} مورد</Text>}<Text style={s.moduleOpen}>ورود به بخش ←</Text></TouchableOpacity>)}
+        </View>
+      </> : <View style={s.pageHeader}>
+        <TouchableOpacity style={s.moduleBack} onPress={()=>{setActiveSection(null);setSelectedId(null);setEditingProduct(null);}}><Text style={s.moduleBackText}>بازگشت به داشبورد</Text></TouchableOpacity>
+        <Text style={s.pageTitle}>{({products:"مدیریت کالاها",inventory:"انبارداری",orders:"سفارشات مشتریان",backend:"تنظیمات اتصال سرور",admins:"مدیریت مدیران"})[activeSection] || "بخش مدیریت"}</Text>
+      </View>}
       {activeSection==="backend" && adminAuthenticated && <BackendSettings onBack={()=>setActiveSection(null)}/>}
       {activeSection==="admins" && adminSession?.user?.isOwner && <View style={s.detail}>
         <Text style={s.detailTitle}>مدیریت دسترسی مدیران</Text>
@@ -257,7 +261,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
 }
 
 const s=StyleSheet.create({
- wrap:{paddingBottom:18,direction:"rtl",backgroundColor:"#EAF4FB"},moduleGrid:{direction:"rtl",flexDirection:"row",flexWrap:"wrap",gap:9},moduleCard:{width:"48%",minHeight:142,backgroundColor:"rgba(255,255,255,0.76)",borderRadius:18,borderWidth:1,borderColor:"rgba(255,255,255,0.95)",padding:12,alignItems:"flex-end",shadowColor:"#15344B",shadowOpacity:0.08,shadowRadius:12,elevation:3},moduleCardOn:{borderColor:ORANGE,backgroundColor:"rgba(226,243,253,0.92)"},moduleSymbol:{fontSize:23,color:ORANGE},moduleTitle:{fontSize:13,color:DARK,fontWeight:"900",textAlign:"right",marginTop:8},moduleDesc:{fontSize:9,color:"#78828B",textAlign:"right",lineHeight:16,marginTop:4},moduleCount:{fontSize:10,color:ORANGE,fontWeight:"800",marginTop:7},moduleBack:{alignSelf:"flex-start",paddingVertical:10},moduleBackText:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right"},groupChoices:{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:6},groupChoice:{paddingHorizontal:10,paddingVertical:8,borderRadius:17,borderWidth:1,borderColor:"rgba(255,255,255,0.95)",backgroundColor:"rgba(255,255,255,0.62)"},groupChoiceOn:{backgroundColor:DARK,borderColor:DARK},groupChoiceText:{fontSize:10,color:"#59636D"},groupChoiceTextOn:{color:"#fff",fontWeight:"800"},top:{direction:"rtl",flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:12},kicker:{fontSize:10,color:ORANGE,textAlign:"right",fontWeight:"800"},title:{fontSize:22,color:DARK,fontWeight:"900",textAlign:"right",marginTop:3},
+ wrap:{paddingBottom:18,direction:"rtl",backgroundColor:"#EAF4FB"},moduleGrid:{direction:"rtl",flexDirection:"column",gap:10},moduleCard:{width:"100%",minHeight:88,backgroundColor:"#FFFFFF",borderRadius:18,borderWidth:1,borderColor:"#E2ECF2",padding:14,alignItems:"flex-end",shadowColor:"#15344B",shadowOpacity:0.07,shadowRadius:12,elevation:3},moduleCardOn:{borderColor:ORANGE,backgroundColor:"rgba(226,243,253,0.92)"},moduleSymbol:{fontSize:23,color:ORANGE},moduleTitle:{fontSize:13,color:DARK,fontWeight:"900",textAlign:"right",marginTop:8},moduleDesc:{fontSize:10,color:"#78828B",textAlign:"right",lineHeight:17,marginTop:4},moduleOpen:{fontSize:10,color:ORANGE,fontWeight:"800",marginTop:8},pageHeader:{marginBottom:12},pageTitle:{fontSize:20,color:DARK,fontWeight:"900",textAlign:"right",marginTop:10},moduleCount:{fontSize:10,color:ORANGE,fontWeight:"800",marginTop:7},moduleBack:{alignSelf:"flex-start",paddingVertical:10},moduleBackText:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right"},groupChoices:{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:6},groupChoice:{paddingHorizontal:10,paddingVertical:8,borderRadius:17,borderWidth:1,borderColor:"rgba(255,255,255,0.95)",backgroundColor:"rgba(255,255,255,0.62)"},groupChoiceOn:{backgroundColor:DARK,borderColor:DARK},groupChoiceText:{fontSize:10,color:"#59636D"},groupChoiceTextOn:{color:"#fff",fontWeight:"800"},top:{direction:"rtl",flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:12},kicker:{fontSize:10,color:ORANGE,textAlign:"right",fontWeight:"800"},title:{fontSize:22,color:DARK,fontWeight:"900",textAlign:"right",marginTop:3},
  demo:{backgroundColor:"rgba(226,243,253,0.88)",borderRadius:15,padding:11,marginBottom:14},demoText:{color:"#8B4A1D",fontSize:10,lineHeight:18,textAlign:"right"},
  action:{minHeight:43,backgroundColor:ORANGE,borderRadius:18,alignItems:"center",justifyContent:"center",paddingHorizontal:12,marginTop:8},actionText:{color:"#fff",fontWeight:"800",fontSize:11},secondary:{backgroundColor:"rgba(230,242,250,0.9)"},secondaryText:{color:DARK},disabled:{opacity:.5},
  stats:{direction:"rtl",flexDirection:"row",gap:8},stat:{flex:1,backgroundColor:"rgba(255,255,255,0.78)",borderRadius:16,paddingVertical:13,alignItems:"center",borderWidth:1,borderColor:"rgba(255,255,255,0.96)",shadowColor:"#15344B",shadowOpacity:0.06,shadowRadius:10,elevation:2},statNumber:{fontSize:21,color:ORANGE,fontWeight:"900"},statLabel:{fontSize:9,color:"#68717A",marginTop:4},
