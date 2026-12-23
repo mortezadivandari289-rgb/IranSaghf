@@ -143,7 +143,8 @@ async function handleLogin(request, env, userType) {
   const subject = `${userType}:${phone}`;
   if (await isRateLimited(env, subject, ip)) return json({ ok: false, error: "rate_limited", message: "تلاش‌های ورود بیش از حد مجاز است. ۱۵ دقیقه دیگر دوباره تلاش کنید." }, 429);
   const table = userType === "admin" ? "admins" : "customers";
-  const user = await env.DB.prepare(`SELECT id, phone, password_hash, full_name, is_active, role${userType === "admin" ? ", is_owner" : ""} FROM ${table} WHERE phone = ?`).bind(phone).first();
+  const selectedFields = userType === "admin" ? "id, phone, password_hash, full_name, is_active, role, is_owner" : "id, phone, password_hash, full_name, is_active";
+  const user = await env.DB.prepare(`SELECT ${selectedFields} FROM ${table} WHERE phone = ?`).bind(phone).first();
   const valid = user && user.is_active && await verifyPassword(body.password, user.password_hash);
   if (!valid) {
     await recordFailure(env, subject, ip);
