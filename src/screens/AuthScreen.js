@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -23,7 +23,9 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
   const [bootstrapKey, setBootstrapKey] = useState("");
   const [bootstrapAvailable, setBootstrapAvailable] = useState(false);
   const [bootstrapMode, setBootstrapMode] = useState(false);
-  const [busy, setBusy] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const authAttemptRef = useRef(0);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -37,9 +39,10 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
         .catch(() => {});
     }
 
-    getCurrentSession()
+    const checkAttempt = authAttemptRef.current;
+    getCurrentSession({ timeoutMs: 7000 })
       .then((current) => {
-        if (!active || !current) return;
+        if (!active || authAttemptRef.current !== checkAttempt || !current) return;
         const expected = adminOnly ? "admin" : "customer";
         if (current.user?.role === expected) {
           setSession(current);
@@ -48,13 +51,19 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
           setMessage(adminOnly ? "این حساب دسترسی مدیر فروشگاه ندارد." : "برای ورود مشتری، از حساب مشتری استفاده کنید.");
         }
       })
-      .catch(() => {})
-      .finally(() => { if (active) setBusy(false); });
+      .catch(() => {
+        if (active && authAttemptRef.current === checkAttempt) {
+          setMessage("بررسی نشست قبلی انجام نشد؛ می‌توانید با شماره موبایل و رمز عبور وارد شوید.");
+        }
+      })
+      .finally(() => { if (active) setCheckingSession(false); });
 
     return () => { active = false; };
   }, [adminOnly]);
 
   async function submit() {
+    authAttemptRef.current += 1;
+    setCheckingSession(false);
     setMessage("");
     if (!phone.trim() || !password) {
       setMessage("شماره موبایل و رمز عبور را وارد کنید.");
@@ -120,6 +129,7 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.card}>
       <Text style={styles.title}>{adminOnly ? (bootstrapMode ? "راه‌اندازی اولین مدیر" : "ورود امن مدیر فروشگاه") : mode === "login" ? "ورود به حساب مشتری" : "ثبت‌نام مشتری"}</Text>
+      {checkingSession && <Text style={styles.hint}>در حال بررسی نشست قبلی؛ صفحه ورود آماده استفاده است.</Text>}
       {((!adminOnly && mode === "register") || (adminOnly && bootstrapMode)) && (
         <TextInput style={styles.input} value={fullName} onChangeText={setFullName} placeholder="نام و نام خانوادگی" placeholderTextColor="#8A929A" textAlign="right" accessibilityLabel="نام و نام خانوادگی" />
       )}
