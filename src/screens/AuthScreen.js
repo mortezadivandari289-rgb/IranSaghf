@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
+  ScrollView,
   Platform,
   StyleSheet,
   Text as NativeText,
@@ -133,6 +134,7 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
   }
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.screen}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
       <View style={styles.brandPanel}><Text style={styles.brandEyebrow}>IRAN SAGHF</Text><Text style={styles.brandTitle}>ایران سقف</Text><Text style={styles.brandSubtitle}>{adminOnly ? "مدیریت امن فروشگاه" : "ورود به حساب کاربری مشتری"}</Text></View>
       <View style={styles.card}>
       <Text style={styles.formEyebrow}>{adminOnly ? "پنل مدیریت" : "پنل مشتری"}</Text>
@@ -156,12 +158,14 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
       {!adminOnly && <Text style={styles.hint}>توجه: تا زمان راه‌اندازی تأیید پیامکی، مالکیت شماره موبایل تأیید نمی‌شود.</Text>}
       {adminOnly && <Text style={styles.hint}>{bootstrapMode ? "این راه‌اندازی فقط یک بار انجام می‌شود. کلید محرمانه را از تنظیمات Cloudflare دریافت کنید و در اختیار دیگران نگذارید." : "ورود مدیر فقط برای حسابی امکان‌پذیر است که قبلاً توسط مالک سامانه ایجاد شده باشد."}</Text>}
       </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen:{width:"100%",direction:"rtl"},
+  screen:{width:"100%",flex:1,direction:"rtl"},
+  scrollContent:{flexGrow:1,justifyContent:"center",paddingBottom:20},
   brandPanel:{backgroundColor:"#102D43",borderRadius:24,padding:22,alignItems:"flex-end",marginBottom:14,shadowColor:"#102D43",shadowOpacity:0.16,shadowRadius:16,elevation:5},
   brandEyebrow:{color:"#70C2E8",fontSize:10,fontWeight:"900",letterSpacing:1.4},
   brandTitle:{color:"#FFFFFF",fontSize:27,fontWeight:"900",marginTop:6},
