@@ -33,33 +33,37 @@ function productImageIndex(p) {
   const name = String(p.name || "");
   const main = String(p.mainCategory || p.category || "");
   const sub = String(p.subCategory || "");
-  const value = name + " " + sub;
-  // Product imagery follows the store's actual catalog groups. General tools
-  // deliberately use a neutral accessory mark rather than unrelated tool art.
+  const combined = sub + " " + name;
+
+  // Prefer the catalog subcategory over the display name. Some legacy rows
+  // have broad or inconsistent main categories, so name-only checks must not
+  // override a more precise subcategory (for example استاد و کلیپس / رانر).
   if (/آسمان مجازی/.test(sub) || /آسمان مجازی|آسمان مولتی/.test(name)) return 14;
-  if (/پانل MR/.test(sub) || /پانل/.test(sub) || /پانل/.test(name)) return 0;
-  if (/استاد/.test(sub) || /استاد/.test(name)) return 1;
-  if (/رانر/.test(sub) || /رانر/.test(name)) return 2;
+  if (/استاد و کلیپس|کلیپس|براکت/.test(sub + " " + name)) return 10;
+  if (/پانل/.test(sub) || /پانل/.test(name)) return 0;
+  if (/رانر/.test(sub)) return 2;
+  if (/استاد/.test(sub)) return 1;
   if (/تایل/.test(sub) || /تایل/.test(name)) return 3;
   if (/طلق/.test(sub) || /طلق/.test(name)) return 4;
   if (/پشم سنگ/.test(sub) || /پشم سنگ/.test(name)) return 5;
   if (/بتونه/.test(sub) || /بتونه/.test(name)) return 6;
   if (/نوار درزگیر/.test(sub) || /نوار درزگیر/.test(name)) return 7;
-  if (main === "پیچ" || /پیچ/.test(sub) || /پیچ/.test(name)) return 8;
-  if (main === "میخ" || /چاشنی|میخ/.test(sub + " " + name)) return 9;
-  if (/براکت|کلیپس/.test(sub + " " + name)) return 10;
-  if (/آویز/.test(sub + " " + name)) return 11;
-  if (/نبشی|لبه یو/.test(sub + " " + name)) return 12;
-  if (/دریچه/.test(sub + " " + name)) return 13;
-  if (/دیوارپوش/.test(sub + " " + name)) return 15;
-  if (/سازه/.test(sub + " " + name)) return /رانر/.test(value) ? 2 : 1;
-  if (/دیبلو W|مش بور/.test(sub + " " + name)) return 3;
-  if (/HT/.test(sub + " " + name)) return 2;
+  if (main === "پیچ" || /پیچ/.test(combined)) return 8;
+  if (main === "میخ" || /چاشنی|میخ/.test(combined)) return 9;
+  if (/آویز/.test(combined)) return 11;
+  if (/نبشی|لبه یو/.test(combined)) return 12;
+  if (/دریچه/.test(combined)) return 13;
+  if (/دیوارپوش/.test(combined) || main === "دیوارپوش") return 15;
+  if (/دیبلو W|مش بور/.test(combined)) return 3;
+  if (/HT/.test(combined)) return 2;
+  if (/سازه|استاد/.test(combined)) return 1;
+  // General tools/accessories intentionally share a neutral store-related
+  // placeholder rather than showing unrelated tool illustrations.
   return 16;
 }
 function ProductImage({ product }) {
   const index = productImageIndex(product);
-  const symbols = ["▤", "╱", "▱", "▦", "▱", "▧", "◫", "▤", "⌁", "⌜", "⌑", "⌖", "⌜", "▣", "☁", "▥", "◈"];
+  const symbols = ["▰", "║", "━", "▦", "◫", "▧", "◩", "▤", "⌁", "⋮", "⌜", "⌖", "⌞", "▣", "▦", "▥", "◈"];
   return <View style={{ width: "100%", height: "100%", overflow: "hidden", backgroundColor: "#E8F3FA", alignItems: "center", justifyContent: "center" }}>
     <NativeText style={{ color: "#258CCB", fontSize: 46, fontWeight: "700" }}>{symbols[index] || "▦"}</NativeText>
   </View>;
