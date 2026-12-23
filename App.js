@@ -241,7 +241,6 @@ function MainApp() {
       <View style={s.brandWrap}><Text style={s.brand}>ایران سقف</Text><Text style={s.caption}>سامانه سفارش‌گیری و فروش</Text></View>
       <TouchableOpacity accessibilityRole="button" style={s.cartTop} onPress={()=>{markNotificationsRead("customer");go("tasks");}}><Text style={s.cartTopText}>اعلان‌ها</Text><View style={s.topCount}><Text style={s.topCountText}>{unreadCount}</Text></View></TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" style={s.cartTop} onPress={()=>go("cart")}><Text style={s.cartTopText}>سبد سفارش</Text><View style={s.topCount}><Text style={s.topCountText}>{cartCount}</Text></View></TouchableOpacity>
-      <TouchableOpacity accessibilityRole="button" style={s.cartTop} onPress={leaveCustomer}><Text style={s.cartTopText}>خروج از حساب</Text></TouchableOpacity>
     </View>
 
     <ScrollView style={s.scroller} contentContainerStyle={[s.content,{direction:"rtl"}]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -323,7 +322,7 @@ function MainApp() {
           {notifications.filter(n=>n.audience==="all"||n.audience==="customer").length ? notifications.filter(n=>n.audience==="all"||n.audience==="customer").map(n=><View key={n.id} style={s.order}><Text style={s.orderId}>{n.title}</Text><Text style={s.orderItem}>{n.body}</Text><Text style={s.orderDate}>{n.date}{n.read?" · خوانده‌شده":" · جدید"}</Text></View>) : <Text style={s.note}>هنوز اعلانی ثبت نشده است.</Text>}
         </View>
       </>}
-      {active==="account" && <><Text style={s.heading}>حساب کاربری مشتری</Text><Text style={s.sub}>{customerSession?.user?.fullName || "کاربر ایران سقف"}</Text><Text style={s.note}>شماره موبایل: {customerSession?.user?.phone || "—"}</Text><Text style={s.note}>وضعیت تأیید شماره: {customerSession?.user?.phoneVerified ? "تأییدشده" : "تأییدنشده"}</Text></>}
+      {active==="account" && <><Text style={s.heading}>حساب کاربری مشتری</Text><Text style={s.sub}>{customerSession?.user?.fullName || "کاربر ایران سقف"}</Text><Text style={s.note}>شماره موبایل: {customerSession?.user?.phone || "—"}</Text><Text style={s.note}>وضعیت تأیید شماره: {customerSession?.user?.phoneVerified ? "تأییدشده" : "تأییدنشده"}</Text><Button title="خروج از حساب" secondary onPress={leaveCustomer}/></>}
       {!!notice && <TouchableOpacity onPress={()=>setNotice("")} style={s.notice}><Text style={s.noticeText}>{notice}  ×</Text></TouchableOpacity>}
     </ScrollView>
 
