@@ -25,37 +25,76 @@ export function normalizeIranianPhone(input) {
 }
 
 async function request(path, { method = "GET", body, token, headers: extraHeaders = {}, timeoutMs = 12000 } = {}) {
+  const startedAt = Date.now();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  let stage = "fetch";
+  let timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+  const diagnosticError = (code, message, cause) => {
+    const elapsed = Date.now() - startedAt;
+    const error = new Error(`خطای فنی [${code}] در ${path}؛ مرحله: ${stage}؛ زمان: ${elapsed}ms؛ ${message}`);
+    error.diagnostic = true;
+    error.cause = cause;
+    return error;
+  };
+
   try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
-      signal: controller.signal,
-      method,
-      headers: {
-        Accept: "application/json",
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...extraHeaders,
-      },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    });
-    const payload = await response.json().catch((cause) => {
-      if (cause?.name === "AbortError") throw cause;
-      return null;
-    });
-    if (!response.ok || payload?.ok !== true) {
-      const error = new Error(payload?.message || "ارتباط با سامانه انجام نشد. دوباره تلاش کنید.");
+    let response;
+    try {
+      response = await fetch(`${API_BASE_URL}${path}`, {
+        signal: controller.signal,
+        method,
+        headers: {
+          Accept: "application/json",
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...extraHeaders,
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+    } catch (cause) {
+      if (cause?.name === "AbortError") {
+        throw diagnosticError("NET-01", `مهلت دریافت پاسخ اولیه (${timeoutMs}ms) تمام شد؛ اتصال یا دریافت پاسخ از سرور متوقف شده است.`, cause);
+      }
+      throw diagnosticError("NET-02", `درخواست به مرحله دریافت پاسخ نرسید؛ نوع خطا: ${cause?.name || "نامشخص"}.`, cause);
+    }
+
+    clearTimeout(timeout);
+    stage = "read-response-body";
+    timeout = setTimeout(() => controller.abort(), 10000);
+
+    let raw;
+    try {
+      raw = await response.text();
+    } catch (cause) {
+      if (cause?.name === "AbortError") {
+        throw diagnosticError("NET-03", "سرور پاسخ اولیه را فرستاد، اما دریافت متن کامل پاسخ بیش از ۱۰۰۰۰ms طول کشید.", cause);
+      }
+      throw diagnosticError("NET-04", `سرور پاسخ اولیه را فرستاد، اما خواندن بدنه پاسخ شکست خورد؛ نوع خطا: ${cause?.name || "نامشخص"}.`, cause);
+    }
+
+    let payload = null;
+    if (raw) {
+      try {
+        payload = JSON.parse(raw);
+      } catch (cause) {
+        throw diagnosticError("DATA-01", `پاسخ سرور JSON معتبر نبود؛ HTTP ${response.status}؛ نوع محتوا: ${response.headers?.get?.("content-type") || "نامشخص"}.`, cause);
+      }
+    }
+
+    if (!response.ok) {
+      const error = new Error(`خطای سرور [HTTP-${response.status}] در ${path}؛ ${payload?.message || "سرور درخواست را نپذیرفت."}`);
       error.status = response.status;
+      error.diagnostic = true;
       throw error;
+    }
+    if (payload?.ok !== true) {
+      throw diagnosticError("API-01", `پاسخ HTTP ${response.status} دریافت شد، اما ساختار یا وضعیت پاسخ مورد انتظار نبود.`);
     }
     return payload;
   } catch (cause) {
-    if (cause?.status) throw cause;
-    const error = new Error(cause?.name === "AbortError"
-      ? "پاسخ سرور بیش از حد طول کشید. اتصال اینترنت را بررسی و دوباره تلاش کنید."
-      : "ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.");
-    error.cause = cause;
-    throw error;
+    if (cause?.diagnostic || cause?.status) throw cause;
+    throw diagnosticError("NET-05", `خطای پیش‌بینی‌نشده در مرحله ${stage}؛ نوع خطا: ${cause?.name || "نامشخص"}.`, cause);
   } finally {
     clearTimeout(timeout);
   }
@@ -100,27 +139,13 @@ export async function bootstrapAdmin({ bootstrapKey, phone, password, fullName }
 
 export async function signInWithPhone({ phone, password, adminOnly = false }) {
   const path = adminOnly ? "/v1/auth/admin/login" : "/v1/auth/customer/login";
-  const options = {
+  const payload = await request(path, {
     method: "POST",
     body: { phone: normalizeIranianPhone(phone), password },
     timeoutMs: 15000,
-  };
-
-  // Mobile networks can occasionally drop the response after the Worker has
-  // completed the login. Retry transport failures once; never retry HTTP
-  // authentication/validation errors. The successful response is persisted
-  // only once, so a failed first attempt cannot overwrite the local session.
-  let payload;
-  try {
-    payload = await request(path, options);
-  } catch (error) {
-    if (error?.status || !error?.cause) throw error;
-    payload = await request(path, { ...options, timeoutMs: 20000 });
-  }
-
+  });
   return { session: await persistSession(payload), user: payload.user };
 }
-
 export async function signOut(role) {
   const roleKey = tokenKeyForRole(role);
   const keys = roleKey ? [roleKey, LEGACY_TOKEN_KEY] : [CUSTOMER_TOKEN_KEY, ADMIN_TOKEN_KEY, LEGACY_TOKEN_KEY];
