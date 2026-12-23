@@ -32,7 +32,7 @@ async function passwordHash(password, salt = randomHex(16), iterations = PBKDF2_
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: hexToBytes(salt), iterations }, key, 256);
   const digest = [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return `pbkdf2${iterations}${salt}${digest}`;
+  return `pbkdf2$${iterations}$${salt}$${digest}`;
 }
 async function verifyPassword(password, stored) {
   if (typeof stored !== "string") return false;
