@@ -4,14 +4,26 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
-  Text,
-  TextInput,
+  Text as NativeText,
+  TextInput as NativeTextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { bootstrapAdmin, getAdminBootstrapStatus, getCurrentSession, registerWithPhone, signInWithPhone, signOut } from "../services/auth";
 
-function fontFamilyForWeight(weight) { const value = Number(weight || 400); return value >= 700 ? "Vazirmatn_700Bold" : value >= 500 ? "Vazirmatn_500Medium" : value <= 300 ? "Vazirmatn_300Light" : "Vazirmatn_400Regular"; }\nfunction Text({ style, ...props }) { const flat = StyleSheet.flatten(style) || {}; return <NativeText {...props} style={[{ fontFamily: fontFamilyForWeight(flat.fontWeight), textAlign:"right", writingDirection:"rtl" }, style]} />; }\nfunction TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[{ fontFamily:"Vazirmatn_400Regular", textAlign:"right", writingDirection:"rtl" }, style]} />; }\n\nconst ORANGE = "#258CCB";
+function fontFamilyForWeight(weight) {
+  const value = Number(weight || 400);
+  return value >= 700 ? "Vazirmatn_700Bold" : value >= 500 ? "Vazirmatn_500Medium" : value <= 300 ? "Vazirmatn_300Light" : "Vazirmatn_400Regular";
+}
+function Text({ style, ...props }) {
+  const flat = StyleSheet.flatten(style) || {};
+  return <NativeText {...props} style={[{ fontFamily: fontFamilyForWeight(flat.fontWeight), textAlign: "right", writingDirection: "rtl" }, style]} />;
+}
+function TextInput({ style, ...props }) {
+  return <NativeTextInput {...props} style={[{ fontFamily: "Vazirmatn_400Regular", textAlign: "right", writingDirection: "rtl" }, style]} />;
+}
+
+const ORANGE = "#258CCB";
 const DARK = "#15344B";
 
 export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }) {
@@ -30,15 +42,11 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
 
   useEffect(() => {
     let active = true;
-
-    // Bootstrap availability is only a secondary hint for first-time setup.
-    // Never let this request block the normal login screen.
     if (adminOnly) {
       getAdminBootstrapStatus()
         .then((available) => { if (active) setBootstrapAvailable(available); })
         .catch(() => {});
     }
-
     const checkAttempt = authAttemptRef.current;
     getCurrentSession({ timeoutMs: 7000, role: adminOnly ? "admin" : "customer" })
       .then((current) => {
@@ -57,7 +65,6 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
         }
       })
       .finally(() => { if (active) setCheckingSession(false); });
-
     return () => { active = false; };
   }, [adminOnly]);
 
@@ -106,7 +113,6 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
   if (busy && !session && !message) {
     return <View style={styles.notice}><ActivityIndicator color={ORANGE} /><Text style={styles.description}>در حال بررسی وضعیت حساب...</Text></View>;
   }
-
   if (session) {
     const name = session.user?.fullName || "کاربر ایران سقف";
     return (
@@ -125,7 +131,6 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
       </View>
     );
   }
-
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.card}>
       <Text style={styles.title}>{adminOnly ? (bootstrapMode ? "راه‌اندازی اولین مدیر" : "ورود امن مدیر فروشگاه") : mode === "login" ? "ورود به حساب مشتری" : "ثبت‌نام مشتری"}</Text>
