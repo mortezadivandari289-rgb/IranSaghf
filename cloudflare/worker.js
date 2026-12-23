@@ -258,3 +258,5 @@ export default {
     }
   },
 };
+
+// Authentication hash serialization uses the PBKDF2 delimiter format expected by verification.
