@@ -10,6 +10,7 @@ function TextInput({ style, ...props }) { return <NativeTextInput {...props} sty
 
 const ORANGE = "#258CCB";
 const DARK = "#15344B";
+function digitsOnly(value) { return String(value ?? "").replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9]/g, ""); }
 
 function Action({ title, onPress, secondary=false, disabled=false }) {
   return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.action, secondary && s.secondary, disabled && s.disabled]}><Text style={[s.actionText, secondary && s.secondaryText]}>{title}</Text></TouchableOpacity>;
@@ -22,6 +23,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
   const [editSubFilter,setEditSubFilter] = useState("همه");
   const [prices, setPrices] = useState({});
   const [days, setDays] = useState({});
+  const [quoteMessage, setQuoteMessage] = useState("");
   const [inventory, setInventory] = useState({});
   const [stockInputs, setStockInputs] = useState({});
   const [stockHistory, setStockHistory] = useState([]);
@@ -67,7 +69,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
   const [editingProduct, setEditingProduct] = useState(null);
   const [productSearch, setProductSearch] = useState("");
   const selectedOrder = useMemo(() => orders.find(order => order.id === selectedId) || null, [orders, selectedId]);
-  useEffect(() => { setPrices({}); setDays({}); }, [selectedId]);
+  useEffect(() => { setPrices({}); setDays({}); setQuoteMessage(""); }, [selectedId]);
   const pending = orders.filter(order => order.status === "در انتظار بررسی فروشنده" || order.status === "نیازمند بررسی مجدد فروشنده");
   const quoted = orders.filter(order => order.status === "پیشنهاد قیمت و زمان ارسال شد");
   const completed = orders.filter(order => order.status !== "در انتظار بررسی فروشنده" && order.status !== "نیازمند بررسی مجدد فروشنده" && order.status !== "پیشنهاد قیمت و زمان ارسال شد");
@@ -75,12 +77,24 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
 
   function sendQuote() {
     if (!selectedOrder || (selectedOrder.status !== "در انتظار بررسی فروشنده" && selectedOrder.status !== "نیازمند بررسی مجدد فروشنده")) return;
+    const missing = selectedOrder.items.some((item, index) =>
+      String(prices[index] ?? item.unitPrice ?? "").trim() === "" ||
+      String(days[index] ?? item.prepDays ?? "").trim() === ""
+    );
+    if (missing) {
+      setQuoteMessage("برای تمام کالاها، قیمت واحد و زمان آماده‌سازی را وارد کنید؛ برای آماده‌سازی همان‌روز عدد ۰ را بنویسید.");
+      return;
+    }
     const items = selectedOrder.items.map((item, index) => ({
       ...item,
-      unitPrice: Number(prices[index] || 0),
-      prepDays: Number(days[index] || 0),
+      unitPrice: Number(digitsOnly(prices[index] ?? item.unitPrice)),
+      prepDays: Number(digitsOnly(days[index] ?? item.prepDays)),
     }));
-    if (items.some(item => !Number.isFinite(item.unitPrice) || item.unitPrice <= 0 || !Number.isInteger(item.prepDays) || item.prepDays < 0)) return;
+    if (items.some(item => !Number.isSafeInteger(item.unitPrice) || item.unitPrice <= 0 || !Number.isSafeInteger(item.prepDays) || item.prepDays < 0)) {
+      setQuoteMessage("قیمت باید عدد صحیح بیشتر از صفر و زمان آماده‌سازی باید عدد صحیح صفر یا بیشتر باشد.");
+      return;
+    }
+    setQuoteMessage("");
     onUpdateOrder(selectedOrder.id, { items, status: "پیشنهاد قیمت و زمان ارسال شد" });
     setSelectedId(null);
   }
@@ -106,14 +120,15 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
           <Text style={s.muted}>جمع قلم: {Number((item.unitPrice||0)*item.qty).toLocaleString("fa-IR")} تومان</Text>
         </> : <>
           <Text style={s.fieldLabel}>قیمت هر واحد (تومان)</Text>
-          <TextInput value={prices[index] ?? (item.unitPrice ? String(item.unitPrice) : "")} onChangeText={value=>setPrices(old=>({...old,[index]:value.replace(/[^0-9]/g,"")}))} onFocus={onInputFocus} keyboardType="number-pad" placeholder="مثلاً ۲۵۰۰۰۰" placeholderTextColor="#8A929A" style={s.input}/>
+          <TextInput value={prices[index] ?? (item.unitPrice ? String(item.unitPrice) : "")} onChangeText={value=>setPrices(old=>({...old,[index]:digitsOnly(value)}))} onFocus={onInputFocus} keyboardType="number-pad" placeholder="مثلاً ۲۵۰۰۰۰" placeholderTextColor="#8A929A" style={s.input}/>
           <Text style={s.fieldLabel}>زمان آماده‌سازی (روز)</Text>
           <TextInput value={days[index] ?? (item.prepDays !== null && item.prepDays !== undefined ? String(item.prepDays) : "")} onChangeText={value=>setDays(old=>({...old,[index]:value.replace(/[^0-9]/g,"")}))} onFocus={onInputFocus} keyboardType="number-pad" placeholder="مثلاً ۳" placeholderTextColor="#8A929A" style={s.input}/>
         </>}
       </View>)}
       {selectedOrder.status==="تأیید نهایی مشتری" ? <View style={s.total}><Text style={s.totalText}>مبلغ نهایی فاکتور: {selectedOrder.items.reduce((sum,item)=>sum+(item.unitPrice||0)*item.qty,0).toLocaleString("fa-IR")} تومان</Text><Text style={s.help}>مشتری فاکتور را تأیید کرده است. جزئیات این سفارش در این بخش فقط قابل مشاهده است.</Text></View> : selectedOrder.status==="پیشنهاد قیمت و زمان ارسال شد" ? <View style={s.total}><Text style={s.totalText}>مبلغ پیشنهادی: {selectedOrder.items.reduce((sum,item)=>sum+(item.unitPrice||0)*item.qty,0).toLocaleString("fa-IR")} تومان</Text><Text style={s.help}>پیشنهاد برای مشتری ارسال شده و منتظر پاسخ اوست. تا پاسخ مشتری امکان تغییر پیشنهاد وجود ندارد.</Text></View> : <>
         <Action title="ثبت و ارسال پیشنهاد به مشتری" onPress={sendQuote}/>
-        <Text style={s.help}>برای هر قلم، قیمت واحد و تعداد روز آماده‌سازی را وارد کنید. همه فیلدها باید تکمیل شوند.</Text>
+        {!!quoteMessage && <Text style={s.validationMessage}>{quoteMessage}</Text>}
+        <Text style={s.help}>برای هر قلم، قیمت واحد و تعداد روز آماده‌سازی را وارد کنید. برای تحویل همان‌روز، عدد ۰ را ثبت کنید.</Text>
       </>}
     </View> : <>
       <View style={s.stats}>
@@ -216,7 +231,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
           <View style={s.inventoryHead}><Text style={s.inventoryName}>{product.name}</Text><Text style={s.inventoryCode}>{(product.code ? "کد: "+product.code+" · " : "")+(product.mainCategory||product.category||"")+" · "+(product.subCategory||"")}</Text></View>
           <Text style={s.inventoryValue}>{value===undefined ? "موجودی: ثبت‌نشده" : "موجودی ثبت‌شده: "+Number(value).toLocaleString("fa-IR")+" "+(product.unit||"واحد")}</Text>
           <View style={s.inventoryEdit}>
-            <TextInput value={stockInputs[product.id]??""} onChangeText={v=>setStockInputs(old=>({...old,[product.id]:v.replace(/[^0-9]/g,"")}))} keyboardType="number-pad" placeholder="مقدار جدید موجودی" placeholderTextColor="#8A929A" style={[s.input,{flex:1,height:42}]}/>
+            <TextInput value={stockInputs[product.id]??""} onChangeText={v=>setStockInputs(old=>({...old,[product.id]:digitsOnly(v)}))} keyboardType="number-pad" placeholder="مقدار جدید موجودی" placeholderTextColor="#8A929A" style={[s.input,{flex:1,height:42}]}/>
             <TouchableOpacity style={s.inventorySave} onPress={()=>{
               const raw=stockInputs[product.id];
               if(raw===undefined || raw.trim()==="") return;
