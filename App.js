@@ -340,7 +340,6 @@ function MainApp() {
           {customerOrder.status==="در انتظار بررسی فروشنده" && <Button title="لغو سفارش" secondary onPress={cancelCustomerOrder}/>}
           {customerOrder.status==="سفارش توسط مشتری لغو شد" && <Text style={s.note}>این سفارش لغو شده است.</Text>}
           {customerOrder.status==="نیازمند بررسی مجدد فروشنده" && <Text style={s.note}>تغییرات برای بررسی مجدد فروشنده ارسال شده‌اند؛ تا دریافت پیشنهاد جدید امکان ویرایش وجود ندارد.</Text>}
-          {customerOrder.status==="نیازمند بررسی مجدد فروشنده" && <Text style={s.note}>تغییرات برای بررسی مجدد فروشنده ارسال شده‌اند.</Text>}
         </View> : orders.length ? orders.map(o=><TouchableOpacity key={o.id} onPress={()=>openCustomerOrder(o)} style={s.order}>
           <View style={s.section}><Text style={s.orderId}>{o.id}</Text><Text style={s.orderDate}>{o.date}</Text></View><Text style={s.orderStatus}>{o.status}</Text><Text style={s.orderItem}>{o.items.length} قلم کالا · مشاهده جزئیات ←</Text>
         </TouchableOpacity>) : <View style={s.emptyCard}><Text style={s.emptyTitle}>هنوز سفارشی ثبت نکرده‌اید</Text><Text style={s.productDesc}>بعد از انتخاب کالاها، درخواست شما اینجا نمایش داده می‌شود.</Text><Button title="انتخاب محصولات" onPress={()=>go("products")}/></View>}
