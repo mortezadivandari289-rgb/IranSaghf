@@ -26,6 +26,7 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
   const [busy, setBusy] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const authAttemptRef = useRef(0);
+  const sessionAbortRef = useRef(null);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -40,7 +41,9 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
     }
 
     const checkAttempt = authAttemptRef.current;
-    getCurrentSession({ timeoutMs: 7000, role: adminOnly ? "admin" : "customer" })
+    const sessionController = new AbortController();
+    sessionAbortRef.current = sessionController;
+    getCurrentSession({ timeoutMs: 7000, role: adminOnly ? "admin" : "customer", signal: sessionController.signal })
       .then((current) => {
         if (!active || authAttemptRef.current !== checkAttempt || !current) return;
         const expected = adminOnly ? "admin" : "customer";
@@ -58,11 +61,18 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
       })
       .finally(() => { if (active) setCheckingSession(false); });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+      sessionController.abort();
+      if (sessionAbortRef.current === sessionController) sessionAbortRef.current = null;
+    };
   }, [adminOnly]);
 
   async function submit() {
+    if (busy) return;
     authAttemptRef.current += 1;
+    sessionAbortRef.current?.abort();
+    sessionAbortRef.current = null;
     setCheckingSession(false);
     setMessage("");
     if (!phone.trim() || !password) {
