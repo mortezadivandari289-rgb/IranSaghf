@@ -100,10 +100,24 @@ export async function bootstrapAdmin({ bootstrapKey, phone, password, fullName }
 
 export async function signInWithPhone({ phone, password, adminOnly = false }) {
   const path = adminOnly ? "/v1/auth/admin/login" : "/v1/auth/customer/login";
-  const payload = await request(path, {
+  const options = {
     method: "POST",
     body: { phone: normalizeIranianPhone(phone), password },
-  });
+    timeoutMs: 15000,
+  };
+
+  // Mobile networks can occasionally drop the response after the Worker has
+  // completed the login. Retry transport failures once; never retry HTTP
+  // authentication/validation errors. The successful response is persisted
+  // only once, so a failed first attempt cannot overwrite the local session.
+  let payload;
+  try {
+    payload = await request(path, options);
+  } catch (error) {
+    if (error?.status || !error?.cause) throw error;
+    payload = await request(path, { ...options, timeoutMs: 20000 });
+  }
+
   return { session: await persistSession(payload), user: payload.user };
 }
 
