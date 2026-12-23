@@ -89,6 +89,12 @@ const ProductCard = React.memo(function ProductCard({ p, layout, quantity, onQty
 });
 
 function MainApp() {
+  const [fontsLoaded, fontLoadError] = useFonts({
+    Vazirmatn_300Light,
+    Vazirmatn_400Regular,
+    Vazirmatn_500Medium,
+    Vazirmatn_700Bold,
+  });
   const sellerScrollRef = useRef(null);
   const [role,setRole] = useState(null);
   const [adminSession,setAdminSession] = useState(null);
@@ -190,7 +196,8 @@ function MainApp() {
   }
 
 
-  if (!fontsLoaded) return <SafeAreaView style={s.safe}><View style={{flex:1,alignItems:"center",justifyContent:"center"}}><NativeText style={{fontFamily:"Vazirmatn_500Medium",color:DARK}}>در حال آماده‌سازی فونت برنامه...</NativeText></View></SafeAreaView>;
+  if (!fontsLoaded && !fontLoadError) return <SafeAreaView style={s.safe}><View style={{flex:1,alignItems:"center",justifyContent:"center"}}><NativeText style={{fontFamily:"Vazirmatn_500Medium",color:DARK}}>در حال آماده‌سازی فونت برنامه...</NativeText></View></SafeAreaView>;
+  if (fontLoadError) return <SafeAreaView style={s.safe}><View style={{flex:1,alignItems:"center",justifyContent:"center",padding:24}}><NativeText style={{color:DARK,textAlign:"center",fontSize:16}}>بارگذاری فونت با مشکل روبه‌رو شد. برنامه را دوباره اجرا کنید.</NativeText></View></SafeAreaView>;
 
   if (!role) return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
     <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
