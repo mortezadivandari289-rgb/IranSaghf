@@ -93,7 +93,7 @@ function ProductImage({ product }) {
 
 const ProductCard = React.memo(function ProductCard({ p, layout, quantity, onQty, onOpen }) {
   return <View style={[s.product, layout === "list" && s.productRow]}>
-    <TouchableOpacity activeOpacity={0.85} onPress={() => onOpen(p)} style={[s.visual, layout === "list" && s.visualList]} accessibilityRole="button" accessibilityLabel={`افزودن ${p.name} به سبد سفارش`}>
+    <TouchableOpacity activeOpacity={0.85} onPress={() => onOpen(p)} style={[s.visual, layout === "list" && s.visualList]} accessibilityRole="button" accessibilityLabel={`مشاهده مشخصات کالای ${p.name}`}>
       <View style={s.visualFrame}><ProductImage product={p}/></View>
     </TouchableOpacity>
     <View style={s.productInfo}>
@@ -391,7 +391,7 @@ function MainApp() {
       <TouchableOpacity style={s.stickyCartMain} onPress={()=>go("cart")}><Text style={s.stickyCartLabel}>مشاهده سبد سفارش</Text><Text style={s.stickyCartAction}>بررسی و ثبت سفارش ←</Text></TouchableOpacity>
     </View>}
 
-    <View style={s.nav}>{TABS.map(([key,label,icon])=><TouchableOpacity accessibilityRole="button" key={key} style={s.tab} onPress={()=>go(key)}><Text style={[s.tabIcon,active===key&&s.on]}>{icon}</Text><Text style={[s.tabLabel,active===key&&s.on]}>{label}</Text></TouchableOpacity>)}</View>
+    <View style={s.nav}>{TABS.map(([key,label,icon])=>{const selected=active===key || ((active==="product-detail" || active==="cart") && key==="products");return <TouchableOpacity accessibilityRole="button" accessibilityState={{selected}} accessibilityLabel={label} key={key} style={[s.tab,selected&&s.tabActive]} onPress={()=>go(key)}><Text style={[s.tabIcon,selected&&s.on]}>{icon}</Text><Text style={[s.tabLabel,selected&&s.on]}>{label}</Text></TouchableOpacity>;})}</View>
   </SafeAreaView>;
 }
 
@@ -435,5 +435,5 @@ const s=StyleSheet.create({
   cartPanel:{backgroundColor:"rgba(255,255,255,0.78)",borderRadius:19,padding:14,marginTop:12,borderWidth:1,borderColor:"rgba(255,255,255,0.96)",shadowColor:"#15344B",shadowOpacity:0.07,shadowRadius:14,elevation:3},orderActions:{marginTop:8},cartProduct:{direction:"rtl",flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingVertical:12,borderBottomWidth:1,borderBottomColor:"rgba(21,52,75,0.08)"},cartProductInfo:{flex:1,alignItems:"flex-end",paddingLeft:10},cartName:{color:DARK,fontSize:11,flex:1,textAlign:"right"},cartQty:{color:"#68717A",fontSize:10,marginTop:3},stickyCart:{direction:"rtl",minHeight:62,backgroundColor:"rgba(21,52,75,0.92)",paddingHorizontal:13,paddingVertical:8,flexDirection:"row",alignItems:"center",gap:11},stickyCartCount:{width:34,height:34,borderRadius:17,backgroundColor:ORANGE,alignItems:"center",justifyContent:"center"},stickyCartCountText:{color:"#fff",fontWeight:"900",fontSize:13},stickyCartMain:{flex:1,alignItems:"flex-end"},stickyCartLabel:{color:"#fff",fontWeight:"800",fontSize:12},stickyCartAction:{color:"#FFC18F",fontSize:10,fontWeight:"800",marginTop:3},
   sellerEntry:{backgroundColor:"rgba(255,255,255,0.78)",borderRadius:19,padding:14,marginTop:18,borderWidth:1,borderColor:"rgba(255,255,255,0.96)"},sellerEntryTitle:{color:DARK,fontSize:14,fontWeight:"900",textAlign:"right"},sellerEntryText:{color:"#737C85",fontSize:11,lineHeight:19,textAlign:"right",marginTop:5},
   emptyCard:{backgroundColor:"rgba(255,255,255,0.78)",borderRadius:16,padding:20,alignItems:"center",marginTop:16},emptyTitle:{color:DARK,fontSize:15,fontWeight:"900",marginBottom:8},order:{backgroundColor:"rgba(255,255,255,0.78)",borderRadius:19,padding:14,marginBottom:10,borderWidth:1,borderColor:"rgba(255,255,255,0.96)",shadowColor:"#15344B",shadowOpacity:0.06,shadowRadius:12,elevation:2},orderId:{color:DARK,fontWeight:"900",fontSize:12},orderDate:{color:"#89919A",fontSize:10},orderStatus:{color:ORANGE,fontSize:11,fontWeight:"800",textAlign:"right",marginBottom:8},orderItem:{color:"#59636D",fontSize:11,textAlign:"right",lineHeight:21},notice:{backgroundColor:"#FFF1E7",borderRadius:10,padding:12,marginTop:14},noticeText:{color:"#8B4A1D",fontSize:11,textAlign:"right"},
-  nav:{direction:"rtl",flexDirection:"row",backgroundColor:"rgba(255,255,255,0.88)",borderTopWidth:1,borderTopColor:"rgba(255,255,255,0.95)",minHeight:58,paddingVertical:5},tab:{flex:1,minHeight:46,alignItems:"center",justifyContent:"center"},tabIcon:{color:"#9299A1",fontSize:19,marginBottom:1},tabLabel:{color:"#9299A1",fontSize:10,fontWeight:"600"}
+  nav:{direction:"rtl",flexDirection:"row",backgroundColor:"rgba(255,255,255,0.96)",borderTopWidth:1,borderTopColor:"#DCEAF2",minHeight:64,paddingHorizontal:5,paddingVertical:6},tab:{flex:1,minHeight:48,alignItems:"center",justifyContent:"center",borderRadius:14,marginHorizontal:2},tabActive:{backgroundColor:"#E7F3FA",borderWidth:1,borderColor:"#D2E8F5"},tabIcon:{color:"#9299A1",fontSize:19,marginBottom:1},tabLabel:{color:"#9299A1",fontSize:10,fontWeight:"600"}
 });
