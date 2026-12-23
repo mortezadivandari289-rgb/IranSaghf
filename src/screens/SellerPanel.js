@@ -42,8 +42,14 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
         if (!active) return;
         const savedInventory = entries.find(([key]) => key === "iran-saghf.inventory.v1")?.[1];
         const savedHistory = entries.find(([key]) => key === "iran-saghf.inventory-history.v1")?.[1];
-        if (savedInventory) setInventory(JSON.parse(savedInventory));
-        if (savedHistory) setStockHistory(JSON.parse(savedHistory));
+        if (savedInventory) {
+          const parsed = JSON.parse(savedInventory);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) setInventory(parsed);
+        }
+        if (savedHistory) {
+          const parsed = JSON.parse(savedHistory);
+          if (Array.isArray(parsed)) setStockHistory(parsed.filter(item => item && typeof item === "object"));
+        }
       })
       .catch(() => {})
       .finally(() => { if (active) setInventoryLoaded(true); });
