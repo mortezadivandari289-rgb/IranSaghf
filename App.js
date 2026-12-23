@@ -34,38 +34,43 @@ function productImageIndex(p) {
   const main = String(p.mainCategory || p.category || "");
   const sub = String(p.subCategory || "");
   const combined = sub + " " + name;
+  const has = (pattern) => pattern.test(combined);
 
-  // Prefer the catalog subcategory over the display name. Some legacy rows
-  // have broad or inconsistent main categories, so name-only checks must not
-  // override a more precise subcategory (for example استاد و کلیپس / رانر).
+  // A few catalog rows have legacy/misaligned categories. Strong product-name
+  // matches are handled first so tools never inherit a ceiling-material icon.
+  if (/مچ.?بند|پانل.?بر|کاتر|اره|دریل|قیچی|متر|لیسه|کارتک|گونیا|اسپری|سنب[ۀه]|اسکروگان|پیچ.?زن|انبر|فرچه|نشانه.?گر|لباس کار|قچی/.test(name)) return 16;
+  if (/تایل مشبک/.test(name)) return 3;
   if (/آسمان مجازی/.test(sub) || /آسمان مجازی|آسمان مولتی/.test(name)) return 14;
-  if (/استاد و کلیپس|کلیپس|براکت/.test(sub + " " + name)) return 10;
   if (/پانل/.test(sub) || /پانل/.test(name)) return 0;
-  if (/رانر/.test(sub)) return 2;
-  if (/استاد/.test(sub)) return 1;
-  if (/تایل/.test(sub) || /تایل/.test(name)) return 3;
-  if (/طلق/.test(sub) || /طلق/.test(name)) return 4;
+  if (/استاد و کلیپس/.test(sub)) return /کلیپس|براکت/.test(name) ? 10 : 1;
+  if (/^استاد$/.test(sub)) return 1;
+  if (/^رانر$/.test(sub)) return 2;
+  if (/^تایل$/.test(sub)) return 3;
+  if (/^طلق$/.test(sub)) return 4;
   if (/پشم سنگ/.test(sub) || /پشم سنگ/.test(name)) return 5;
-  if (/بتونه/.test(sub) || /بتونه/.test(name)) return 6;
+  if (/^بتونه$/.test(sub)) return 6;
   if (/نوار درزگیر/.test(sub) || /نوار درزگیر/.test(name)) return 7;
-  if (main === "پیچ" || /پیچ/.test(combined)) return 8;
-  if (main === "میخ" || /چاشنی|میخ/.test(combined)) return 9;
-  if (/آویز/.test(combined)) return 11;
-  if (/نبشی|لبه یو/.test(combined)) return 12;
-  if (/دریچه/.test(combined)) return 13;
-  if (/دیوارپوش/.test(combined) || main === "دیوارپوش") return 15;
-  if (/دیبلو W|مش بور/.test(combined)) return 3;
-  if (/HT/.test(combined)) return 2;
-  if (/سازه|استاد/.test(combined)) return 1;
-  // General tools/accessories intentionally share a neutral store-related
-  // placeholder rather than showing unrelated tool illustrations.
+  if (/^انواع پیچ$/.test(sub) || main === "پیچ") return 8;
+  if (/براکت/.test(sub) || /براکت/.test(name) || /کلیپس/.test(name)) return 10;
+  if (/آویز|فنر|سیم مفتول|ضربه.?گیر/.test(name)) return 11;
+  if (/نبشی/.test(sub) || /نبشی|لبه یو/.test(name)) return 12;
+  if (/^لبه یو$/.test(sub)) return 12;
+  if (/دریچه|درجه بازدید/.test(combined)) return 13;
+  if (/دیوارپوش/.test(sub) || main === "دیوارپوش" || /دیوارپوش/.test(name)) return 15;
+  if (/HT/.test(combined) || /سازه/.test(sub) || /پروفیل/.test(name)) return 1;
+  if (/میخ|چاشنی/.test(sub) || main === "میخ") return 9;
+  if (/مش بور|دیبلو/.test(combined)) return 16;
+  // Tools and uncategorized accessories use a neutral catalog mark rather
+  // than an unrelated drill, scissors, tape measure, or putty-knife picture.
   return 16;
 }
 function ProductImage({ product }) {
   const index = productImageIndex(product);
   const symbols = ["▰", "║", "━", "▦", "◫", "▧", "◩", "▤", "⌁", "⋮", "⌜", "⌖", "⌞", "▣", "▦", "▥", "◈"];
-  return <View style={{ width: "100%", height: "100%", overflow: "hidden", backgroundColor: "#E8F3FA", alignItems: "center", justifyContent: "center" }}>
-    <NativeText style={{ color: "#258CCB", fontSize: 46, fontWeight: "700" }}>{symbols[index] || "▦"}</NativeText>
+  const labels = ["پانل گچی", "استاد و سازه", "رانر", "تایل سقفی", "طلق", "پشم سنگ", "بتونه", "نوار درزگیر", "پیچ", "میخ و چاشنی", "براکت و کلیپس", "آویز و اتصالات", "نبشی و لبه", "دریچه بازدید", "آسمان مجازی", "دیوارپوش", "سایر کالاها"];
+  return <View style={{ width: "100%", height: "100%", overflow: "hidden", backgroundColor: "#E8F3FA", alignItems: "center", justifyContent: "center", padding: 6 }}>
+    <NativeText style={{ color: "#258CCB", fontSize: 42, fontWeight: "700" }}>{symbols[index] || "▦"}</NativeText>
+    <NativeText numberOfLines={1} style={{ color: "#31566E", fontSize: 10, fontWeight: "600", marginTop: 4 }}>{labels[index]}</NativeText>
   </View>;
 }
 
