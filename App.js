@@ -132,12 +132,12 @@ function MainApp() {
   }
 
   async function leaveSeller() {
-    try { await signOut(); } catch {}
+    try { await signOut("admin"); } catch {}
     setAdminSession(null);
     setRole(null);
   }
   async function leaveCustomer() {
-    try { await signOut(); } catch {}
+    try { await signOut("customer"); } catch {}
     setCustomerSession(null);
     setRole(null);
   }
