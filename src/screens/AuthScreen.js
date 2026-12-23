@@ -2,17 +2,31 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
+  ScrollView,
   Platform,
   StyleSheet,
-  Text,
-  TextInput,
+  Text as NativeText,
+  TextInput as NativeTextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { bootstrapAdmin, getAdminBootstrapStatus, getCurrentSession, registerWithPhone, signInWithPhone, signOut } from "../services/auth";
+import { colors, spacing, surfaces } from "../theme";
 
-const ORANGE = "#F07824";
-const DARK = "#20252B";
+function fontFamilyForWeight(weight) {
+  const value = Number(weight || 400);
+  return value >= 700 ? "Vazirmatn_700Bold" : value >= 500 ? "Vazirmatn_500Medium" : value <= 300 ? "Vazirmatn_300Light" : "Vazirmatn_400Regular";
+}
+function Text({ style, ...props }) {
+  const flat = StyleSheet.flatten(style) || {};
+  return <NativeText {...props} style={[style, { fontFamily: fontFamilyForWeight(flat.fontWeight), fontSize: Math.max(Number(flat.fontSize || 14), 12), textAlign: "right", writingDirection: "rtl" }]} />;
+}
+function TextInput({ style, ...props }) {
+  return <NativeTextInput {...props} style={[style, { fontFamily: "Vazirmatn_400Regular", textAlign: "right", writingDirection: "rtl" }]} />;
+}
+
+const ORANGE = colors.primary;
+const DARK = colors.navy;
 
 export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }) {
   const [session, setSession] = useState(null);
@@ -30,15 +44,11 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
 
   useEffect(() => {
     let active = true;
-
-    // Bootstrap availability is only a secondary hint for first-time setup.
-    // Never let this request block the normal login screen.
     if (adminOnly) {
       getAdminBootstrapStatus()
         .then((available) => { if (active) setBootstrapAvailable(available); })
         .catch(() => {});
     }
-
     const checkAttempt = authAttemptRef.current;
     getCurrentSession({ timeoutMs: 7000, role: adminOnly ? "admin" : "customer" })
       .then((current) => {
@@ -57,7 +67,6 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
         }
       })
       .finally(() => { if (active) setCheckingSession(false); });
-
     return () => { active = false; };
   }, [adminOnly]);
 
@@ -106,7 +115,6 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
   if (busy && !session && !message) {
     return <View style={styles.notice}><ActivityIndicator color={ORANGE} /><Text style={styles.description}>در حال بررسی وضعیت حساب...</Text></View>;
   }
-
   if (session) {
     const name = session.user?.fullName || "کاربر ایران سقف";
     return (
@@ -125,9 +133,12 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
       </View>
     );
   }
-
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.card}>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.screen}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <View style={styles.brandPanel}><Text style={styles.brandEyebrow}>IRAN SAGHF</Text><Text style={styles.brandTitle}>ایران سقف</Text><Text style={styles.brandSubtitle}>{adminOnly ? "مدیریت امن فروشگاه" : "ورود به حساب کاربری مشتری"}</Text></View>
+      <View style={styles.card}>
+      <Text style={styles.formEyebrow}>{adminOnly ? "پنل مدیریت" : "پنل مشتری"}</Text>
       <Text style={styles.title}>{adminOnly ? (bootstrapMode ? "راه‌اندازی اولین مدیر" : "ورود امن مدیر فروشگاه") : mode === "login" ? "ورود به حساب مشتری" : "ثبت‌نام مشتری"}</Text>
       {checkingSession && <Text style={styles.hint}>در حال بررسی نشست قبلی؛ صفحه ورود آماده استفاده است.</Text>}
       {((!adminOnly && mode === "register") || (adminOnly && bootstrapMode)) && (
@@ -147,17 +158,26 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
       {adminOnly && <TouchableOpacity style={styles.switchButton} onPress={onCancel}><Text style={styles.switchText}>بازگشت</Text></TouchableOpacity>}
       {!adminOnly && <Text style={styles.hint}>توجه: تا زمان راه‌اندازی تأیید پیامکی، مالکیت شماره موبایل تأیید نمی‌شود.</Text>}
       {adminOnly && <Text style={styles.hint}>{bootstrapMode ? "این راه‌اندازی فقط یک بار انجام می‌شود. کلید محرمانه را از تنظیمات Cloudflare دریافت کنید و در اختیار دیگران نگذارید." : "ورود مدیر فقط برای حسابی امکان‌پذیر است که قبلاً توسط مالک سامانه ایجاد شده باشد."}</Text>}
+      </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: "#fff", borderRadius: 18, padding: 18, marginTop: 16 },
-  notice: { backgroundColor: "#fff", borderRadius: 18, padding: 22, marginTop: 18, alignItems: "stretch" },
-  title: { color: DARK, fontSize: 19, fontWeight: "800", textAlign: "right", marginBottom: 14 },
+  screen:{width:"100%",flex:1,direction:"rtl"},
+  scrollContent:{flexGrow:1,justifyContent:"center",paddingBottom:20},
+  brandPanel:{backgroundColor:"#102D43",borderRadius:24,padding:22,alignItems:"flex-end",marginBottom:14,shadowColor:"#102D43",shadowOpacity:0.16,shadowRadius:16,elevation:5},
+  brandEyebrow:{color:"#70C2E8",fontSize:10,fontWeight:"900",letterSpacing:1.4},
+  brandTitle:{color:"#FFFFFF",fontSize:27,fontWeight:"900",marginTop:6},
+  brandSubtitle:{color:"#D8E5ED",fontSize:11,marginTop:5},
+  formEyebrow:{color:"#1685BC",fontSize:11,fontWeight:"900",textAlign:"right",marginBottom:5},
+  card: { ...surfaces.card, padding: spacing.xl, marginTop: 0 },
+  notice: { backgroundColor: "rgba(255,255,255,0.78)", borderRadius: 22, padding: 22, marginTop: 18, alignItems: "stretch", borderWidth: 1, borderColor: "rgba(255,255,255,0.96)", shadowColor: "#15344B", shadowOpacity: 0.1, shadowRadius: 16, elevation: 4 },
+  title: { color: DARK, fontSize: 21, fontWeight: "900", textAlign: "right", marginBottom: 16 },
   description: { color: "#68717A", fontSize: 13, lineHeight: 23, textAlign: "right", marginTop: 10 },
-  input: { minHeight: 50, borderWidth: 1, borderColor: "#E2E5E8", borderRadius: 12, paddingHorizontal: 13, marginBottom: 12, color: DARK, backgroundColor: "#FAFAFA" },
-  primaryButton: { minHeight: 48, borderRadius: 12, backgroundColor: ORANGE, alignItems: "center", justifyContent: "center", marginTop: 4 },
+  input: { ...surfaces.input, minHeight: 52, marginBottom: spacing.md },
+  primaryButton: { ...surfaces.primaryButton, minHeight: 52, marginTop: spacing.sm, shadowColor: colors.primary, shadowOpacity: 0.18, shadowRadius: 8, elevation: 2 },
   primaryButtonText: { color: "#fff", fontSize: 14, fontWeight: "800" },
   switchButton: { alignItems: "center", paddingVertical: 15 },
   switchText: { color: ORANGE, fontSize: 13, fontWeight: "700" },

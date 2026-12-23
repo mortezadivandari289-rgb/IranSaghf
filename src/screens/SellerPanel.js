@@ -1,17 +1,20 @@
 import React, { useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import BackendSettings from "./BackendSettings";
+import { colors, spacing, surfaces } from "../theme";
 import { createAdminAccount, transferAdminOwnership } from "../services/auth";
 import { ScrollView, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
 
-function Text({ style, ...props }) { return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />; }
-function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />; }
+function fontFamilyForWeight(weight) { const value = Number(weight || 400); return value >= 700 ? "Vazirmatn_700Bold" : value >= 500 ? "Vazirmatn_500Medium" : value <= 300 ? "Vazirmatn_300Light" : "Vazirmatn_400Regular"; }
+function Text({ style, ...props }) { const flat = StyleSheet.flatten(style) || {}; return <NativeText {...props} style={[style, { textAlign: "right", writingDirection: "rtl", fontFamily: fontFamilyForWeight(flat.fontWeight), fontSize: Math.max(Number(flat.fontSize || 14), 12) }]} />; }
+function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[style, { textAlign: "right", writingDirection: "rtl", fontFamily: "Vazirmatn_400Regular" }]} />; }
 
-const ORANGE = "#F07824";
-const DARK = "#20252B";
+const ORANGE = colors.primary;
+const DARK = colors.navy;
+function digitsOnly(value) { return String(value ?? "").replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9]/g, ""); }
 
 function Action({ title, onPress, secondary=false, disabled=false }) {
-  return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.action, secondary && s.secondary, disabled && s.disabled]}><Text style={[s.actionText, secondary && s.secondaryText]}>{title}</Text></TouchableOpacity>;
+  return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.action, secondary ? surfaces.secondaryButton : surfaces.primaryButton, disabled && s.disabled]}><Text style={[s.actionText, secondary && s.secondaryText]}>{title}</Text></TouchableOpacity>;
 }
 
 export default function SellerPanel({ orders, notifications=[], products=[], onUpdateProducts=()=>{}, onBack, onUpdateOrder, onInputFocus, adminAuthenticated=false, adminSession=null }) {
@@ -21,6 +24,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
   const [editSubFilter,setEditSubFilter] = useState("همه");
   const [prices, setPrices] = useState({});
   const [days, setDays] = useState({});
+  const [quoteMessage, setQuoteMessage] = useState("");
   const [inventory, setInventory] = useState({});
   const [stockInputs, setStockInputs] = useState({});
   const [stockHistory, setStockHistory] = useState([]);
@@ -41,8 +45,14 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
         if (!active) return;
         const savedInventory = entries.find(([key]) => key === "iran-saghf.inventory.v1")?.[1];
         const savedHistory = entries.find(([key]) => key === "iran-saghf.inventory-history.v1")?.[1];
-        if (savedInventory) setInventory(JSON.parse(savedInventory));
-        if (savedHistory) setStockHistory(JSON.parse(savedHistory));
+        if (savedInventory) {
+          const parsed = JSON.parse(savedInventory);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) setInventory(parsed);
+        }
+        if (savedHistory) {
+          const parsed = JSON.parse(savedHistory);
+          if (Array.isArray(parsed)) setStockHistory(parsed.filter(item => item && typeof item === "object"));
+        }
       })
       .catch(() => {})
       .finally(() => { if (active) setInventoryLoaded(true); });
@@ -60,7 +70,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
   const [editingProduct, setEditingProduct] = useState(null);
   const [productSearch, setProductSearch] = useState("");
   const selectedOrder = useMemo(() => orders.find(order => order.id === selectedId) || null, [orders, selectedId]);
-  useEffect(() => { setPrices({}); setDays({}); }, [selectedId]);
+  useEffect(() => { setPrices({}); setDays({}); setQuoteMessage(""); }, [selectedId]);
   const pending = orders.filter(order => order.status === "در انتظار بررسی فروشنده" || order.status === "نیازمند بررسی مجدد فروشنده");
   const quoted = orders.filter(order => order.status === "پیشنهاد قیمت و زمان ارسال شد");
   const completed = orders.filter(order => order.status !== "در انتظار بررسی فروشنده" && order.status !== "نیازمند بررسی مجدد فروشنده" && order.status !== "پیشنهاد قیمت و زمان ارسال شد");
@@ -68,12 +78,24 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
 
   function sendQuote() {
     if (!selectedOrder || (selectedOrder.status !== "در انتظار بررسی فروشنده" && selectedOrder.status !== "نیازمند بررسی مجدد فروشنده")) return;
+    const missing = selectedOrder.items.some((item, index) =>
+      String(prices[index] ?? item.unitPrice ?? "").trim() === "" ||
+      String(days[index] ?? item.prepDays ?? "").trim() === ""
+    );
+    if (missing) {
+      setQuoteMessage("برای تمام کالاها، قیمت واحد و زمان آماده‌سازی را وارد کنید؛ برای آماده‌سازی همان‌روز عدد ۰ را بنویسید.");
+      return;
+    }
     const items = selectedOrder.items.map((item, index) => ({
       ...item,
-      unitPrice: Number(prices[index] || 0),
-      prepDays: Number(days[index] || 0),
+      unitPrice: Number(digitsOnly(prices[index] ?? item.unitPrice)),
+      prepDays: Number(digitsOnly(days[index] ?? item.prepDays)),
     }));
-    if (items.some(item => !Number.isFinite(item.unitPrice) || item.unitPrice <= 0 || !Number.isInteger(item.prepDays) || item.prepDays < 0)) return;
+    if (items.some(item => !Number.isSafeInteger(item.unitPrice) || item.unitPrice <= 0 || !Number.isSafeInteger(item.prepDays) || item.prepDays < 0)) {
+      setQuoteMessage("قیمت باید عدد صحیح بیشتر از صفر و زمان آماده‌سازی باید عدد صحیح صفر یا بیشتر باشد.");
+      return;
+    }
+    setQuoteMessage("");
     onUpdateOrder(selectedOrder.id, { items, status: "پیشنهاد قیمت و زمان ارسال شد" });
     setSelectedId(null);
   }
@@ -84,7 +106,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
         <Text style={s.kicker}>فضای مدیریت فروشگاه</Text>
         <Text style={s.title}>پنل فروشنده</Text>
       </View>
-      <Action title="خروج از پنل فروشنده" secondary onPress={onBack}/>
+      
     </View>
     <View style={s.demo}><Text style={s.demoText}>ورود مدیر از طریق Cloudflare احراز هویت می‌شود؛ سفارش‌ها و موجودی هنوز محلی هستند و همگام‌سازی ابری در مرحله بعد انجام می‌شود.</Text></View>
     {selectedOrder ? <View style={s.detail}>
@@ -93,32 +115,37 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
       <Text style={s.muted}>ثبت‌شده در {selectedOrder.date}</Text>
       {selectedOrder.items.map((item,index)=><View key={index} style={s.item}>
         <Text style={s.itemName}>{item.name} · {item.qty} {item.unit}</Text>
-        {(selectedOrder.status==="تأیید نهایی مشتری" || selectedOrder.status==="پیشنهاد قیمت و زمان ارسال شد") ? <>
+        {selectedOrder.status==="سفارش توسط مشتری لغو شد" ? <Text style={s.help}>این سفارش توسط مشتری لغو شده است و دیگر قابل قیمت‌گذاری یا ارسال پیشنهاد نیست.</Text> : (selectedOrder.status==="تأیید نهایی مشتری" || selectedOrder.status==="پیشنهاد قیمت و زمان ارسال شد") ? <>
           <Text style={s.muted}>قیمت واحد: {Number(item.unitPrice||0).toLocaleString("fa-IR")} تومان</Text>
           <Text style={s.muted}>زمان آماده‌سازی: {item.prepDays} روز</Text>
           <Text style={s.muted}>جمع قلم: {Number((item.unitPrice||0)*item.qty).toLocaleString("fa-IR")} تومان</Text>
         </> : <>
           <Text style={s.fieldLabel}>قیمت هر واحد (تومان)</Text>
-          <TextInput value={prices[index] ?? (item.unitPrice ? String(item.unitPrice) : "")} onChangeText={value=>setPrices(old=>({...old,[index]:value.replace(/[^0-9]/g,"")}))} onFocus={onInputFocus} keyboardType="number-pad" placeholder="مثلاً ۲۵۰۰۰۰" placeholderTextColor="#8A929A" style={s.input}/>
+          <TextInput value={prices[index] ?? (item.unitPrice ? String(item.unitPrice) : "")} onChangeText={value=>setPrices(old=>({...old,[index]:digitsOnly(value)}))} onFocus={onInputFocus} keyboardType="number-pad" placeholder="مثلاً ۲۵۰۰۰۰" placeholderTextColor="#8A929A" style={s.input}/>
           <Text style={s.fieldLabel}>زمان آماده‌سازی (روز)</Text>
-          <TextInput value={days[index] ?? (item.prepDays !== null && item.prepDays !== undefined ? String(item.prepDays) : "")} onChangeText={value=>setDays(old=>({...old,[index]:value.replace(/[^0-9]/g,"")}))} onFocus={onInputFocus} keyboardType="number-pad" placeholder="مثلاً ۳" placeholderTextColor="#8A929A" style={s.input}/>
+          <TextInput value={days[index] ?? (item.prepDays !== null && item.prepDays !== undefined ? String(item.prepDays) : "")} onChangeText={value=>setDays(old=>({...old,[index]:digitsOnly(value)}))} onFocus={onInputFocus} keyboardType="number-pad" placeholder="مثلاً ۳" placeholderTextColor="#8A929A" style={s.input}/>
         </>}
       </View>)}
-      {selectedOrder.status==="تأیید نهایی مشتری" ? <View style={s.total}><Text style={s.totalText}>مبلغ نهایی فاکتور: {selectedOrder.items.reduce((sum,item)=>sum+(item.unitPrice||0)*item.qty,0).toLocaleString("fa-IR")} تومان</Text><Text style={s.help}>مشتری فاکتور را تأیید کرده است. جزئیات این سفارش در این بخش فقط قابل مشاهده است.</Text></View> : selectedOrder.status==="پیشنهاد قیمت و زمان ارسال شد" ? <View style={s.total}><Text style={s.totalText}>مبلغ پیشنهادی: {selectedOrder.items.reduce((sum,item)=>sum+(item.unitPrice||0)*item.qty,0).toLocaleString("fa-IR")} تومان</Text><Text style={s.help}>پیشنهاد برای مشتری ارسال شده و منتظر پاسخ اوست. تا پاسخ مشتری امکان تغییر پیشنهاد وجود ندارد.</Text></View> : <>
+      {selectedOrder.status==="تأیید نهایی مشتری" ? <View style={s.total}><Text style={s.totalText}>مبلغ نهایی فاکتور: {selectedOrder.items.reduce((sum,item)=>sum+(item.unitPrice||0)*item.qty,0).toLocaleString("fa-IR")} تومان</Text><Text style={s.help}>مشتری فاکتور را تأیید کرده است. جزئیات این سفارش در این بخش فقط قابل مشاهده است.</Text></View> : selectedOrder.status==="پیشنهاد قیمت و زمان ارسال شد" ? <View style={s.total}><Text style={s.totalText}>مبلغ پیشنهادی: {selectedOrder.items.reduce((sum,item)=>sum+(item.unitPrice||0)*item.qty,0).toLocaleString("fa-IR")} تومان</Text><Text style={s.help}>پیشنهاد برای مشتری ارسال شده و منتظر پاسخ اوست. تا پاسخ مشتری امکان تغییر پیشنهاد وجود ندارد.</Text></View> : selectedOrder.status==="سفارش توسط مشتری لغو شد" ? null : <>
         <Action title="ثبت و ارسال پیشنهاد به مشتری" onPress={sendQuote}/>
-        <Text style={s.help}>برای هر قلم، قیمت واحد و تعداد روز آماده‌سازی را وارد کنید. همه فیلدها باید تکمیل شوند.</Text>
+        {!!quoteMessage && <Text style={s.validationMessage}>{quoteMessage}</Text>}
+        <Text style={s.help}>برای هر قلم، قیمت واحد و تعداد روز آماده‌سازی را وارد کنید. برای تحویل همان‌روز، عدد ۰ را ثبت کنید.</Text>
       </>}
     </View> : <>
-      <View style={s.stats}>
-        <View style={s.stat}><Text style={s.statNumber}>{pending.length}</Text><Text style={s.statLabel}>در انتظار بررسی</Text></View>
-        <View style={s.stat}><Text style={s.statNumber}>{quoted.length}</Text><Text style={s.statLabel}>پیشنهاد ارسال‌شده</Text></View>
-        <View style={s.stat}><Text style={s.statNumber}>{orders.length}</Text><Text style={s.statLabel}>کل سفارش‌ها</Text></View>
-      </View>
-      <Text style={s.section}>بخش‌های مدیریت فروشگاه</Text>
-      <View style={s.moduleGrid}>
-        {[["products","مدیریت کالاها","ویرایش، گروه‌بندی و افزودن کالا","▦",products.length],["inventory","انبارداری","ثبت موجودی و سوابق","▤",Object.keys(inventory).length],["orders","سفارشات مشتریان","بررسی درخواست‌ها و ارسال پیش‌فاکتور","☷",pending.length],...(adminAuthenticated ? [["backend","تنظیمات اتصال سرور","تغییر سرویس و آزمایش اتصال","⇄",""]]:[]),...(adminSession?.user?.isOwner ? [["admins","مدیریت مدیران","افزودن مدیر و انتقال مالکیت","♙",""]]:[])].map(([key,title,desc,symbol,count])=><TouchableOpacity key={key} style={[s.moduleCard,activeSection===key&&s.moduleCardOn]} onPress={()=>setActiveSection(key)}><Text style={s.moduleSymbol}>{symbol}</Text><Text style={s.moduleTitle}>{title}</Text><Text style={s.moduleDesc}>{desc}</Text>{count!=="" && <Text style={s.moduleCount}>{count} مورد</Text>}</TouchableOpacity>)}
-      </View>
-      {activeSection && <TouchableOpacity style={s.moduleBack} onPress={()=>{setActiveSection(null);setSelectedId(null);setEditingProduct(null);}}><Text style={s.moduleBackText}>← بازگشت به بخش‌های مدیریت</Text></TouchableOpacity>}
+      {!activeSection ? <>
+        <View style={s.stats}>
+          <View style={s.stat}><Text style={s.statNumber}>{pending.length}</Text><Text style={s.statLabel}>در انتظار بررسی</Text></View>
+          <View style={s.stat}><Text style={s.statNumber}>{quoted.length}</Text><Text style={s.statLabel}>پیشنهاد ارسال‌شده</Text></View>
+          <View style={s.stat}><Text style={s.statNumber}>{orders.length}</Text><Text style={s.statLabel}>کل سفارش‌ها</Text></View>
+        </View>
+        <Text style={s.section}>بخش‌های مدیریت فروشگاه</Text>
+        <View style={s.moduleGrid}>
+          {[["products","مدیریت کالاها","ویرایش، گروه‌بندی و افزودن کالا","▦",products.length],["inventory","انبارداری","ثبت موجودی و سوابق","▤",Object.keys(inventory).length],["orders","سفارشات مشتریان","بررسی درخواست‌ها و ارسال پیش‌فاکتور","☷",pending.length],...(adminAuthenticated ? [["backend","تنظیمات اتصال سرور","تغییر سرویس و آزمایش اتصال","⇄",""]]:[]),...(adminSession?.user?.isOwner ? [["admins","مدیریت مدیران","افزودن مدیر و انتقال مالکیت","♙",""]]:[])].map(([key,title,desc,symbol,count])=><TouchableOpacity key={key} style={s.moduleCard} onPress={()=>setActiveSection(key)}><Text style={s.moduleSymbol}>{symbol}</Text><Text style={s.moduleTitle}>{title}</Text><Text style={s.moduleDesc}>{desc}</Text>{count!=="" && <Text style={s.moduleCount}>{count} مورد</Text>}<Text style={s.moduleOpen}>ورود به بخش ←</Text></TouchableOpacity>)}
+        </View>
+      </> : <View style={s.pageHeader}>
+        <TouchableOpacity style={s.moduleBack} onPress={()=>{setActiveSection(null);setSelectedId(null);setEditingProduct(null);}}><Text style={s.moduleBackText}>بازگشت به داشبورد</Text></TouchableOpacity>
+        <Text style={s.pageTitle}>{({products:"مدیریت کالاها",inventory:"انبارداری",orders:"سفارشات مشتریان",backend:"تنظیمات اتصال سرور",admins:"مدیریت مدیران"})[activeSection] || "بخش مدیریت"}</Text>
+      </View>}
       {activeSection==="backend" && adminAuthenticated && <BackendSettings onBack={()=>setActiveSection(null)}/>}
       {activeSection==="admins" && adminSession?.user?.isOwner && <View style={s.detail}>
         <Text style={s.detailTitle}>مدیریت دسترسی مدیران</Text>
@@ -209,7 +236,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
           <View style={s.inventoryHead}><Text style={s.inventoryName}>{product.name}</Text><Text style={s.inventoryCode}>{(product.code ? "کد: "+product.code+" · " : "")+(product.mainCategory||product.category||"")+" · "+(product.subCategory||"")}</Text></View>
           <Text style={s.inventoryValue}>{value===undefined ? "موجودی: ثبت‌نشده" : "موجودی ثبت‌شده: "+Number(value).toLocaleString("fa-IR")+" "+(product.unit||"واحد")}</Text>
           <View style={s.inventoryEdit}>
-            <TextInput value={stockInputs[product.id]??""} onChangeText={v=>setStockInputs(old=>({...old,[product.id]:v.replace(/[^0-9]/g,"")}))} keyboardType="number-pad" placeholder="مقدار جدید موجودی" placeholderTextColor="#8A929A" style={[s.input,{flex:1,height:42}]}/>
+            <TextInput value={stockInputs[product.id]??""} onChangeText={v=>setStockInputs(old=>({...old,[product.id]:digitsOnly(v)}))} keyboardType="number-pad" placeholder="مقدار جدید موجودی" placeholderTextColor="#8A929A" style={[s.input,{flex:1,height:42}]}/>
             <TouchableOpacity style={s.inventorySave} onPress={()=>{
               const raw=stockInputs[product.id];
               if(raw===undefined || raw.trim()==="") return;
@@ -235,12 +262,12 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
 }
 
 const s=StyleSheet.create({
- wrap:{paddingBottom:18,direction:"rtl"},moduleGrid:{flexDirection:"row",flexWrap:"wrap",gap:9},moduleCard:{width:"48%",minHeight:142,backgroundColor:"#fff",borderRadius:13,borderWidth:1,borderColor:"#E7E9EB",padding:12,alignItems:"flex-end"},moduleCardOn:{borderColor:ORANGE,backgroundColor:"#FFF8F3"},moduleSymbol:{fontSize:23,color:ORANGE},moduleTitle:{fontSize:13,color:DARK,fontWeight:"900",textAlign:"right",marginTop:8},moduleDesc:{fontSize:9,color:"#78828B",textAlign:"right",lineHeight:16,marginTop:4},moduleCount:{fontSize:10,color:ORANGE,fontWeight:"800",marginTop:7},moduleBack:{alignSelf:"flex-start",paddingVertical:10},moduleBackText:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right"},groupChoices:{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:6},groupChoice:{paddingHorizontal:10,paddingVertical:8,borderRadius:9,borderWidth:1,borderColor:"#E0E4E7",backgroundColor:"#FAFBFC"},groupChoiceOn:{backgroundColor:DARK,borderColor:DARK},groupChoiceText:{fontSize:10,color:"#59636D"},groupChoiceTextOn:{color:"#fff",fontWeight:"800"},top:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:12},kicker:{fontSize:10,color:ORANGE,textAlign:"right",fontWeight:"800"},title:{fontSize:22,color:DARK,fontWeight:"900",textAlign:"right",marginTop:3},
- demo:{backgroundColor:"#FFF1E7",borderRadius:11,padding:11,marginBottom:14},demoText:{color:"#8B4A1D",fontSize:10,lineHeight:18,textAlign:"right"},
- action:{minHeight:43,backgroundColor:ORANGE,borderRadius:10,alignItems:"center",justifyContent:"center",paddingHorizontal:12,marginTop:8},actionText:{color:"#fff",fontWeight:"800",fontSize:11},secondary:{backgroundColor:"#EEF0F2"},secondaryText:{color:DARK},disabled:{opacity:.5},
- stats:{flexDirection:"row",gap:8},stat:{flex:1,backgroundColor:"#fff",borderRadius:12,paddingVertical:13,alignItems:"center",borderWidth:1,borderColor:"#E7E9EB"},statNumber:{fontSize:21,color:ORANGE,fontWeight:"900"},statLabel:{fontSize:9,color:"#68717A",marginTop:4},
- section:{fontSize:14,color:DARK,fontWeight:"900",textAlign:"right",marginTop:20,marginBottom:9},order:{backgroundColor:"#fff",borderRadius:13,borderWidth:1,borderColor:"#E7E9EB",padding:13,marginBottom:9},orderHead:{flexDirection:"row",justifyContent:"space-between"},orderId:{fontSize:12,color:DARK,fontWeight:"900"},date:{fontSize:10,color:"#89919A"},status:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:8},muted:{fontSize:10,color:"#78828B",textAlign:"right",marginTop:5,lineHeight:17},open:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:10},
- empty:{backgroundColor:"#fff",borderRadius:13,padding:18,alignItems:"center"},emptyTitle:{fontSize:13,color:DARK,fontWeight:"800"},
- inventoryFilters:{flexDirection:"row",gap:7,marginTop:10,marginBottom:10,flexWrap:"wrap"},inventoryFilter:{paddingHorizontal:12,paddingVertical:8,borderRadius:18,backgroundColor:"#fff",borderWidth:1,borderColor:"#E2E5E8"},inventoryFilterOn:{backgroundColor:DARK,borderColor:DARK},inventoryFilterText:{fontSize:10,color:"#68717A"},inventoryFilterTextOn:{color:"#fff",fontWeight:"800"},inventoryRow:{backgroundColor:"#fff",borderRadius:12,borderWidth:1,borderColor:"#E7E9EB",padding:12,marginTop:8},inventoryHead:{alignItems:"flex-end"},inventoryName:{fontSize:12,color:DARK,fontWeight:"900",textAlign:"right"},inventoryCode:{fontSize:9,color:"#89919A",marginTop:3},inventoryValue:{fontSize:10,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:8},inventoryEdit:{flexDirection:"row",alignItems:"center",gap:8,marginTop:8},inventorySave:{minHeight:42,backgroundColor:ORANGE,borderRadius:9,paddingHorizontal:11,alignItems:"center",justifyContent:"center"},inventorySaveText:{color:"#fff",fontSize:10,fontWeight:"800"},
- detail:{backgroundColor:"#fff",borderRadius:14,padding:14,borderWidth:1,borderColor:"#E7E9EB"},back:{color:ORANGE,textAlign:"right",fontSize:11,fontWeight:"800"},detailTitle:{fontSize:17,color:DARK,fontWeight:"900",textAlign:"right",marginTop:14},item:{borderTopWidth:1,borderTopColor:"#EEF0F2",paddingTop:12,marginTop:12},itemName:{fontSize:12,color:DARK,fontWeight:"800",textAlign:"right",marginBottom:8},fieldLabel:{fontSize:10,color:"#59636D",textAlign:"right",marginTop:8,marginBottom:5},input:{height:44,borderWidth:1,borderColor:"#E0E4E7",borderRadius:9,paddingHorizontal:10,color:DARK,textAlign:"right",writingDirection:"rtl",backgroundColor:"#FAFBFC"},help:{fontSize:10,color:"#7B858E",textAlign:"right",lineHeight:18,marginTop:9},total:{backgroundColor:"#FFF1E7",borderRadius:10,padding:12,marginTop:12},totalText:{fontSize:13,color:DARK,fontWeight:"900",textAlign:"right"}
+ wrap:{paddingBottom:18,direction:"rtl",backgroundColor:"#EAF4FB"},moduleGrid:{flexDirection:"column",gap:spacing.md},moduleCard:{...surfaces.card,width:"100%",minHeight:88,padding:spacing.md,alignItems:"flex-end"},moduleCardOn:{borderColor:ORANGE,backgroundColor:"rgba(226,243,253,0.92)"},moduleSymbol:{fontSize:23,color:ORANGE},moduleTitle:{fontSize:13,color:DARK,fontWeight:"900",textAlign:"right",marginTop:8},moduleDesc:{fontSize:10,color:"#78828B",textAlign:"right",lineHeight:17,marginTop:4},moduleOpen:{fontSize:10,color:ORANGE,fontWeight:"800",marginTop:8},pageHeader:{marginBottom:12},pageTitle:{fontSize:20,color:DARK,fontWeight:"900",textAlign:"right",marginTop:10},moduleCount:{fontSize:10,color:ORANGE,fontWeight:"800",marginTop:7},moduleBack:{alignSelf:"flex-start",paddingVertical:10},moduleBackText:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right"},groupChoices:{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:6},groupChoice:{paddingHorizontal:10,paddingVertical:8,borderRadius:17,borderWidth:1,borderColor:"rgba(255,255,255,0.95)",backgroundColor:"rgba(255,255,255,0.62)"},groupChoiceOn:{backgroundColor:DARK,borderColor:DARK},groupChoiceText:{fontSize:10,color:"#59636D"},groupChoiceTextOn:{color:"#fff",fontWeight:"800"},top:{flexDirection:"row-reverse",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:12},kicker:{fontSize:10,color:ORANGE,textAlign:"right",fontWeight:"800"},title:{fontSize:22,color:DARK,fontWeight:"900",textAlign:"right",marginTop:3},
+ demo:{backgroundColor:"rgba(226,243,253,0.88)",borderRadius:15,padding:11,marginBottom:14},demoText:{color:"#8B4A1D",fontSize:10,lineHeight:18,textAlign:"right"},
+ action:{minHeight:43,backgroundColor:ORANGE,borderRadius:18,alignItems:"center",justifyContent:"center",paddingHorizontal:12,marginTop:8},actionText:{color:"#fff",fontWeight:"800",fontSize:11},secondary:{backgroundColor:"rgba(230,242,250,0.9)"},secondaryText:{color:DARK},disabled:{opacity:.5},
+ stats:{flexDirection:"row-reverse",gap:8},stat:{flex:1,backgroundColor:"rgba(255,255,255,0.78)",borderRadius:16,paddingVertical:13,alignItems:"center",borderWidth:1,borderColor:"rgba(255,255,255,0.96)",shadowColor:"#15344B",shadowOpacity:0.06,shadowRadius:10,elevation:2},statNumber:{fontSize:21,color:ORANGE,fontWeight:"900"},statLabel:{fontSize:9,color:"#68717A",marginTop:4},
+ section:{fontSize:14,color:DARK,fontWeight:"900",textAlign:"right",marginTop:20,marginBottom:9},order:{...surfaces.card,padding:spacing.md,marginBottom:spacing.sm},orderHead:{flexDirection:"row-reverse",justifyContent:"space-between"},orderId:{fontSize:12,color:DARK,fontWeight:"900"},date:{fontSize:10,color:"#89919A"},status:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:8},muted:{fontSize:10,color:"#78828B",textAlign:"right",marginTop:5,lineHeight:17},open:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:10},
+ empty:{backgroundColor:"rgba(255,255,255,0.78)",borderRadius:17,padding:18,alignItems:"center"},emptyTitle:{fontSize:13,color:DARK,fontWeight:"800"},
+ inventoryFilters:{flexDirection:"row-reverse",gap:7,marginTop:10,marginBottom:10,flexWrap:"wrap"},inventoryFilter:{paddingHorizontal:12,paddingVertical:8,borderRadius:18,backgroundColor:"rgba(255,255,255,0.78)",borderWidth:1,borderColor:"rgba(255,255,255,0.96)"},inventoryFilterOn:{backgroundColor:DARK,borderColor:DARK},inventoryFilterText:{fontSize:10,color:"#68717A"},inventoryFilterTextOn:{color:"#fff",fontWeight:"800"},inventoryRow:{...surfaces.card,padding:spacing.md,marginTop:spacing.sm},inventoryHead:{alignItems:"flex-end"},inventoryName:{fontSize:12,color:DARK,fontWeight:"900",textAlign:"right"},inventoryCode:{fontSize:9,color:"#89919A",marginTop:3},inventoryValue:{fontSize:10,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:8},inventoryEdit:{flexDirection:"row-reverse",alignItems:"center",gap:8,marginTop:8},inventorySave:{minHeight:42,backgroundColor:ORANGE,borderRadius:17,paddingHorizontal:11,alignItems:"center",justifyContent:"center"},inventorySaveText:{color:"#fff",fontSize:10,fontWeight:"800"},
+ detail:{...surfaces.card,padding:spacing.md},back:{color:ORANGE,textAlign:"right",fontSize:11,fontWeight:"800"},detailTitle:{fontSize:17,color:DARK,fontWeight:"900",textAlign:"right",marginTop:14},item:{borderTopWidth:1,borderTopColor:"rgba(21,52,75,0.08)",paddingTop:12,marginTop:12},itemName:{fontSize:12,color:DARK,fontWeight:"800",textAlign:"right",marginBottom:8},fieldLabel:{fontSize:10,color:"#59636D",textAlign:"right",marginTop:8,marginBottom:5},input:{...surfaces.input,height:48},help:{fontSize:10,color:"#7B858E",textAlign:"right",lineHeight:18,marginTop:9},total:{backgroundColor:"#FFF1E7",borderRadius:18,padding:12,marginTop:12},totalText:{fontSize:13,color:DARK,fontWeight:"900",textAlign:"right"}
 });
