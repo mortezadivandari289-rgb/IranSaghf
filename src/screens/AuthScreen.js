@@ -28,9 +28,17 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
 
   useEffect(() => {
     let active = true;
-    Promise.all([getCurrentSession(), adminOnly ? getAdminBootstrapStatus().catch(() => false) : Promise.resolve(false)])
-      .then(([current, canBootstrap]) => {
-        if (active) setBootstrapAvailable(canBootstrap);
+
+    // Bootstrap availability is only a secondary hint for first-time setup.
+    // Never let this request block the normal login screen.
+    if (adminOnly) {
+      getAdminBootstrapStatus()
+        .then((available) => { if (active) setBootstrapAvailable(available); })
+        .catch(() => {});
+    }
+
+    getCurrentSession()
+      .then((current) => {
         if (!active || !current) return;
         const expected = adminOnly ? "admin" : "customer";
         if (current.user?.role === expected) {
@@ -42,6 +50,7 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
       })
       .catch(() => {})
       .finally(() => { if (active) setBusy(false); });
+
     return () => { active = false; };
   }, [adminOnly]);
 
