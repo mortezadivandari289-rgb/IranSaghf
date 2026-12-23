@@ -84,7 +84,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
         <Text style={s.kicker}>فضای مدیریت فروشگاه</Text>
         <Text style={s.title}>پنل فروشنده</Text>
       </View>
-      <Action title="خروج از پنل فروشنده" secondary onPress={onBack}/>
+      
     </View>
     <View style={s.demo}><Text style={s.demoText}>ورود مدیر از طریق Cloudflare احراز هویت می‌شود؛ سفارش‌ها و موجودی هنوز محلی هستند و همگام‌سازی ابری در مرحله بعد انجام می‌شود.</Text></View>
     {selectedOrder ? <View style={s.detail}>
