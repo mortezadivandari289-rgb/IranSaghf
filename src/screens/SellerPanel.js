@@ -114,7 +114,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
       <Text style={s.muted}>ثبت‌شده در {selectedOrder.date}</Text>
       {selectedOrder.items.map((item,index)=><View key={index} style={s.item}>
         <Text style={s.itemName}>{item.name} · {item.qty} {item.unit}</Text>
-        {(selectedOrder.status==="تأیید نهایی مشتری" || selectedOrder.status==="پیشنهاد قیمت و زمان ارسال شد") ? <>
+        {selectedOrder.status==="سفارش توسط مشتری لغو شد" ? <Text style={s.help}>این سفارش توسط مشتری لغو شده است و دیگر قابل قیمت‌گذاری یا ارسال پیشنهاد نیست.</Text> : (selectedOrder.status==="تأیید نهایی مشتری" || selectedOrder.status==="پیشنهاد قیمت و زمان ارسال شد") ? <>
           <Text style={s.muted}>قیمت واحد: {Number(item.unitPrice||0).toLocaleString("fa-IR")} تومان</Text>
           <Text style={s.muted}>زمان آماده‌سازی: {item.prepDays} روز</Text>
           <Text style={s.muted}>جمع قلم: {Number((item.unitPrice||0)*item.qty).toLocaleString("fa-IR")} تومان</Text>
@@ -125,7 +125,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
           <TextInput value={days[index] ?? (item.prepDays !== null && item.prepDays !== undefined ? String(item.prepDays) : "")} onChangeText={value=>setDays(old=>({...old,[index]:digitsOnly(value)}))} onFocus={onInputFocus} keyboardType="number-pad" placeholder="مثلاً ۳" placeholderTextColor="#8A929A" style={s.input}/>
         </>}
       </View>)}
-      {selectedOrder.status==="تأیید نهایی مشتری" ? <View style={s.total}><Text style={s.totalText}>مبلغ نهایی فاکتور: {selectedOrder.items.reduce((sum,item)=>sum+(item.unitPrice||0)*item.qty,0).toLocaleString("fa-IR")} تومان</Text><Text style={s.help}>مشتری فاکتور را تأیید کرده است. جزئیات این سفارش در این بخش فقط قابل مشاهده است.</Text></View> : selectedOrder.status==="پیشنهاد قیمت و زمان ارسال شد" ? <View style={s.total}><Text style={s.totalText}>مبلغ پیشنهادی: {selectedOrder.items.reduce((sum,item)=>sum+(item.unitPrice||0)*item.qty,0).toLocaleString("fa-IR")} تومان</Text><Text style={s.help}>پیشنهاد برای مشتری ارسال شده و منتظر پاسخ اوست. تا پاسخ مشتری امکان تغییر پیشنهاد وجود ندارد.</Text></View> : <>
+      {selectedOrder.status==="تأیید نهایی مشتری" ? <View style={s.total}><Text style={s.totalText}>مبلغ نهایی فاکتور: {selectedOrder.items.reduce((sum,item)=>sum+(item.unitPrice||0)*item.qty,0).toLocaleString("fa-IR")} تومان</Text><Text style={s.help}>مشتری فاکتور را تأیید کرده است. جزئیات این سفارش در این بخش فقط قابل مشاهده است.</Text></View> : selectedOrder.status==="پیشنهاد قیمت و زمان ارسال شد" ? <View style={s.total}><Text style={s.totalText}>مبلغ پیشنهادی: {selectedOrder.items.reduce((sum,item)=>sum+(item.unitPrice||0)*item.qty,0).toLocaleString("fa-IR")} تومان</Text><Text style={s.help}>پیشنهاد برای مشتری ارسال شده و منتظر پاسخ اوست. تا پاسخ مشتری امکان تغییر پیشنهاد وجود ندارد.</Text></View> : selectedOrder.status==="سفارش توسط مشتری لغو شد" ? null : <>
         <Action title="ثبت و ارسال پیشنهاد به مشتری" onPress={sendQuote}/>
         {!!quoteMessage && <Text style={s.validationMessage}>{quoteMessage}</Text>}
         <Text style={s.help}>برای هر قلم، قیمت واحد و تعداد روز آماده‌سازی را وارد کنید. برای تحویل همان‌روز، عدد ۰ را ثبت کنید.</Text>
