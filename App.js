@@ -34,12 +34,11 @@ function productImageIndex(p) {
   const main = String(p.mainCategory || p.category || "");
   const sub = String(p.subCategory || "");
   const combined = sub + " " + name;
-  const has = (pattern) => pattern.test(combined);
 
   // A few catalog rows have legacy/misaligned categories. Strong product-name
   // matches are handled first so tools never inherit a ceiling-material icon.
   if (/مچ.?بند|پانل.?بر|کاتر|اره|دریل|قیچی|متر|لیسه|کارتک|گونیا|اسپری|سنب[ۀه]|اسکروگان|پیچ.?زن|انبر|فرچه|نشانه.?گر|لباس کار|قچی/.test(name)) return 16;
-  if (/تایل مشبک/.test(name)) return 3;
+  if (/تایل/.test(name)) return 3;
   if (/آسمان مجازی/.test(sub) || /آسمان مجازی|آسمان مولتی/.test(name)) return 14;
   if (/پانل/.test(sub) || /پانل/.test(name)) return 0;
   if (/استاد و کلیپس/.test(sub)) return /کلیپس|براکت/.test(name) ? 10 : 1;
@@ -50,7 +49,7 @@ function productImageIndex(p) {
   if (/پشم سنگ/.test(sub) || /پشم سنگ/.test(name)) return 5;
   if (/^بتونه$/.test(sub)) return 6;
   if (/نوار درزگیر/.test(sub) || /نوار درزگیر/.test(name)) return 7;
-  if (/^انواع پیچ$/.test(sub) || main === "پیچ") return 8;
+  if (/پیچ/.test(name) || /^انواع پیچ$/.test(sub) || main === "پیچ") return 8;
   if (/براکت/.test(sub) || /براکت/.test(name) || /کلیپس/.test(name)) return 10;
   if (/آویز|فنر|سیم مفتول|ضربه.?گیر/.test(name)) return 11;
   if (/نبشی/.test(sub) || /نبشی|لبه یو/.test(name)) return 12;
@@ -58,7 +57,7 @@ function productImageIndex(p) {
   if (/دریچه|درجه بازدید/.test(combined)) return 13;
   if (/دیوارپوش/.test(sub) || main === "دیوارپوش" || /دیوارپوش/.test(name)) return 15;
   if (/HT/.test(combined) || /سازه/.test(sub) || /پروفیل/.test(name)) return 1;
-  if (/میخ|چاشنی/.test(sub) || main === "میخ") return 9;
+  if (/میخ|چاشنی/.test(name) || /میخ|چاشنی/.test(sub) || main === "میخ") return 9;
   if (/مش بور|دیبلو/.test(combined)) return 16;
   // Tools and uncategorized accessories use a neutral catalog mark rather
   // than an unrelated drill, scissors, tape measure, or putty-knife picture.
