@@ -1,7 +1,13 @@
 import * as SecureStore from "expo-secure-store";
 
 const API_BASE_URL = "https://iransaghf-api.mortezadivandari289.workers.dev";
-const TOKEN_KEY = "iran-saghf.auth-token.v1";
+const LEGACY_TOKEN_KEY = "iran-saghf.auth-token.v1";
+const CUSTOMER_TOKEN_KEY = "iran-saghf.customer-token.v1";
+const ADMIN_TOKEN_KEY = "iran-saghf.admin-token.v1";
+
+function tokenKeyForRole(role) {
+  return role === "admin" ? ADMIN_TOKEN_KEY : role === "customer" ? CUSTOMER_TOKEN_KEY : null;
+}
 
 export function normalizeIranianPhone(input) {
   const latinDigits = String(input || "")
@@ -56,7 +62,11 @@ async function request(path, { method = "GET", body, token, headers: extraHeader
 }
 async function persistSession(payload) {
   if (!payload?.token || !payload?.user) throw new Error("پاسخ ورود از سرور معتبر نیست.");
-  await SecureStore.setItemAsync(TOKEN_KEY, payload.token);
+  const key = tokenKeyForRole(payload.user.role);
+  if (!key) throw new Error("نوع حساب دریافتی از سرور معتبر نیست.");
+  // Keep customer and seller sessions isolated; never let one panel overwrite the other's token.
+  await SecureStore.setItemAsync(key, payload.token);
+  await SecureStore.deleteItemAsync(LEGACY_TOKEN_KEY).catch(() => {});
   return { token: payload.token, expiresAt: payload.expiresAt, user: payload.user };
 }
 
@@ -97,24 +107,40 @@ export async function signInWithPhone({ phone, password, adminOnly = false }) {
   return { session: await persistSession(payload), user: payload.user };
 }
 
-export async function signOut() {
-  const token = await SecureStore.getItemAsync(TOKEN_KEY);
-  // Clear the local session first so the user can leave immediately, even offline.
-  await SecureStore.deleteItemAsync(TOKEN_KEY);
-  if (token) {
-    request("/v1/auth/logout", { method: "POST", token }).catch(() => {});
+export async function signOut(role) {
+  const roleKey = tokenKeyForRole(role);
+  const keys = roleKey ? [roleKey, LEGACY_TOKEN_KEY] : [CUSTOMER_TOKEN_KEY, ADMIN_TOKEN_KEY, LEGACY_TOKEN_KEY];
+  const tokens = (await Promise.all(keys.map((key) => SecureStore.getItemAsync(key).catch(() => null))))
+    .filter((token, index, all) => token && all.indexOf(token) === index);
+
+  // Remove local credentials before making a best-effort server revocation.
+  await Promise.all(keys.map((key) => SecureStore.deleteItemAsync(key).catch(() => {})));
+  for (const token of tokens) {
+    request("/v1/auth/logout", { method: "POST", token, timeoutMs: 5000 }).catch(() => {});
   }
 }
 
-export async function getCurrentSession({ timeoutMs = 7000 } = {}) {
-  const token = await SecureStore.getItemAsync(TOKEN_KEY);
+export async function getCurrentSession({ timeoutMs = 7000, role } = {}) {
+  const preferredKey = tokenKeyForRole(role);
+  const keys = preferredKey ? [preferredKey, LEGACY_TOKEN_KEY] : [CUSTOMER_TOKEN_KEY, ADMIN_TOKEN_KEY, LEGACY_TOKEN_KEY];
+  let token = null;
+  let sourceKey = null;
+  for (const key of keys) {
+    token = await SecureStore.getItemAsync(key).catch(() => null);
+    if (token) { sourceKey = key; break; }
+  }
   if (!token) return null;
   try {
     const payload = await request("/v1/auth/me", { token, timeoutMs });
+    const actualKey = tokenKeyForRole(payload.user?.role);
+    if (actualKey && sourceKey !== actualKey) {
+      await SecureStore.setItemAsync(actualKey, token);
+      await SecureStore.deleteItemAsync(sourceKey).catch(() => {});
+    }
     return { token, user: payload.user };
   } catch (error) {
     if (error?.status === 401 || error?.status === 403) {
-      await SecureStore.deleteItemAsync(TOKEN_KEY);
+      await SecureStore.deleteItemAsync(sourceKey).catch(() => {});
       return null;
     }
     throw error;
@@ -123,7 +149,8 @@ export async function getCurrentSession({ timeoutMs = 7000 } = {}) {
 
 
 async function adminRequest(path, body) {
-  const token = await SecureStore.getItemAsync(TOKEN_KEY);
+  const token = await SecureStore.getItemAsync(ADMIN_TOKEN_KEY)
+    || await SecureStore.getItemAsync(LEGACY_TOKEN_KEY);
   if (!token) throw new Error("نشست مدیر معتبر نیست؛ دوباره وارد شوید.");
   return request(path, { method: "POST", token, body });
 }
