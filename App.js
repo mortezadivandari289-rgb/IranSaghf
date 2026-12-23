@@ -14,8 +14,8 @@ I18nManager.forceRTL(true);
 
 // Apply Persian RTL defaults to every text node and input, including nested cards.
 function fontFamilyForWeight(weight) { const value = Number(weight || 400); return value >= 700 ? "Vazirmatn_700Bold" : value >= 500 ? "Vazirmatn_500Medium" : value <= 300 ? "Vazirmatn_300Light" : "Vazirmatn_400Regular"; }
-function Text({ style, ...props }) { const flat = StyleSheet.flatten(style) || {}; return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl", fontFamily: fontFamilyForWeight(flat.fontWeight) }, style]} />; }
-function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[{ textAlign: "right", writingDirection: "rtl", fontFamily: "Vazirmatn_400Regular" }, style]} />; }
+function Text({ style, ...props }) { const flat = StyleSheet.flatten(style) || {}; return <NativeText {...props} style={[style, { textAlign: "right", writingDirection: "rtl", fontFamily: fontFamilyForWeight(flat.fontWeight) }]} />; }
+function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[style, { textAlign: "right", writingDirection: "rtl", fontFamily: "Vazirmatn_400Regular" }]} />; }
 
 class AppErrorBoundary extends Component {
   constructor(props) { super(props); this.state = { error: null }; }
@@ -227,22 +227,29 @@ function MainApp() {
   if (fontLoadError) return <SafeAreaView style={s.safe}><View style={{flex:1,alignItems:"center",justifyContent:"center",padding:24}}><NativeText style={{color:DARK,textAlign:"center",fontSize:16}}>بارگذاری فونت با مشکل روبه‌رو شد. برنامه را دوباره اجرا کنید.</NativeText></View></SafeAreaView>;
 
   if (!role) return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
-    <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
-    <View style={{flex:1,justifyContent:"center",padding:22}}>
-      <View style={{backgroundColor:DARK,borderRadius:20,padding:22,alignItems:"flex-end"}}>
-        <Text style={{color:ORANGE,fontSize:12,fontWeight:"900"}}>IRAN SAGHF</Text>
-        <Text style={{color:"#fff",fontSize:26,fontWeight:"900",marginTop:8}}>ایران سقف</Text>
-        <Text style={{color:"#D2D6DA",fontSize:12,textAlign:"right",lineHeight:22,marginTop:8}}>برای ورود به محیط آزمایشی، فضای موردنظر را انتخاب کنید.</Text>
+    <StatusBar barStyle="light-content" backgroundColor="#102D43" translucent={false}/>
+    <View style={s.welcomePage}>
+      <View style={s.welcomeBrand}>
+        <View style={s.brandMark}><Text style={s.brandMarkText}>IS</Text></View>
+        <Text style={s.welcomeEyebrow}>IRAN SAGHF  ·  BUILDING MATERIALS</Text>
+        <Text style={s.welcomeTitle}>ایران سقف</Text>
+        <Text style={s.welcomeSubtitle}>خرید آسان و مدیریت سفارش‌های پروژه</Text>
+        <View style={s.welcomeRule}/>
+        <Text style={s.welcomeDescription}>برای ادامه، فضای کاری خود را انتخاب کنید.</Text>
       </View>
-      <TouchableOpacity onPress={()=>{setRole("customer-auth");setActive("home");}} style={{backgroundColor:"rgba(255,255,255,0.76)",borderRadius:16,padding:18,marginTop:16,borderWidth:1,borderColor:"#E2E5E8",alignItems:"flex-end"}}>
-        <Text style={{color:DARK,fontSize:17,fontWeight:"900"}}>پنل مشتری</Text>
-        <Text style={{color:"#737C85",fontSize:11,marginTop:5}}>مشاهده کالاها، سبد خرید و ثبت و پیگیری سفارش</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={()=>{setRole("seller-auth");setActive("seller");}} style={{backgroundColor:"rgba(226,243,253,0.88)",borderRadius:16,padding:18,marginTop:12,borderWidth:1,borderColor:"#F5D4BD",alignItems:"flex-end"}}>
-        <Text style={{color:DARK,fontSize:17,fontWeight:"900"}}>پنل فروشنده</Text>
-        <Text style={{color:"#8B4A1D",fontSize:11,marginTop:5}}>مدیریت درخواست‌ها، قیمت‌گذاری و زمان آماده‌سازی</Text>
-      </TouchableOpacity>
-      <Text style={{color:"#89919A",fontSize:10,lineHeight:18,textAlign:"right",marginTop:16}}>ورود به پنل فروشنده فقط با حسابی امکان‌پذیر است که مدیر اصلی در سامانه مجوز داده باشد.</Text>
+      <View style={s.roleOptions}>
+        <TouchableOpacity activeOpacity={0.88} onPress={()=>{setRole("customer-auth");setActive("home");}} style={s.roleCard}>
+          <View style={s.roleIcon}><Text style={s.roleIconText}>⌂</Text></View>
+          <View style={s.roleCopy}><Text style={s.roleTitle}>ورود مشتریان</Text><Text style={s.roleDescription}>مشاهده محصولات، ساخت سبد خرید و پیگیری سفارش</Text></View>
+          <Text style={s.roleArrow}>←</Text>
+        </TouchableOpacity>
+        <TouchableOpacity activeOpacity={0.88} onPress={()=>{setRole("seller-auth");setActive("seller");}} style={[s.roleCard,s.roleCardSeller]}>
+          <View style={[s.roleIcon,s.roleIconSeller]}><Text style={s.roleIconText}>▤</Text></View>
+          <View style={s.roleCopy}><Text style={s.roleTitle}>ورود فروشگاه</Text><Text style={s.roleDescription}>بررسی درخواست‌ها، قیمت‌گذاری و مدیریت کالاها</Text></View>
+          <Text style={s.roleArrow}>←</Text>
+        </TouchableOpacity>
+      </View>
+      <Text style={s.welcomeFootnote}>دسترسی فروشگاه فقط برای حساب‌های مجاز مدیر امکان‌پذیر است.</Text>
     </View>
   </SafeAreaView>;
 
@@ -375,19 +382,39 @@ function MainApp() {
 export default function App(){ return <AppErrorBoundary><SafeAreaProvider><MainApp/></SafeAreaProvider></AppErrorBoundary>; }
 
 const s=StyleSheet.create({
-  safe:{flex:1,backgroundColor:"#EAF4FB",direction:"rtl"},
+  safe:{flex:1,backgroundColor:"#F3F7FA",direction:"rtl"},
+  welcomePage:{flex:1,backgroundColor:"#F3F7FA",paddingHorizontal:22,justifyContent:"center",direction:"rtl"},
+  welcomeBrand:{backgroundColor:"#102D43",borderRadius:28,padding:24,alignItems:"flex-end",shadowColor:"#102D43",shadowOpacity:0.18,shadowRadius:22,elevation:8},
+  brandMark:{width:52,height:52,borderRadius:17,backgroundColor:"#1D83B8",alignItems:"center",justifyContent:"center",marginBottom:20},
+  brandMarkText:{color:"#fff",fontSize:18,fontWeight:"900",letterSpacing:1},
+  welcomeEyebrow:{color:"#70C2E8",fontSize:10,fontWeight:"900",letterSpacing:1.5,textAlign:"right"},
+  welcomeTitle:{color:"#fff",fontSize:30,fontWeight:"900",marginTop:7,textAlign:"right"},
+  welcomeSubtitle:{color:"#D8E5ED",fontSize:13,marginTop:5,textAlign:"right"},
+  welcomeRule:{height:1,alignSelf:"stretch",backgroundColor:"rgba(255,255,255,0.16)",marginTop:22,marginBottom:14},
+  welcomeDescription:{color:"#D8E5ED",fontSize:12,textAlign:"right"},
+  roleOptions:{gap:12,marginTop:22},
+  roleCard:{direction:"rtl",flexDirection:"row",alignItems:"center",backgroundColor:"#fff",borderRadius:21,padding:16,borderWidth:1,borderColor:"#E4ECF1",shadowColor:"#173A52",shadowOpacity:0.07,shadowRadius:14,elevation:3},
+  roleCardSeller:{backgroundColor:"#EAF5FB",borderColor:"#CDE4F1"},
+  roleIcon:{width:48,height:48,borderRadius:16,backgroundColor:"#E5F3FA",alignItems:"center",justifyContent:"center"},
+  roleIconSeller:{backgroundColor:"#D3EAF6"},
+  roleIconText:{color:"#167EB5",fontSize:24,fontWeight:"800"},
+  roleCopy:{flex:1,alignItems:"flex-end",paddingHorizontal:12},
+  roleTitle:{color:"#15344B",fontSize:16,fontWeight:"900",textAlign:"right"},
+  roleDescription:{color:"#72818C",fontSize:10,lineHeight:18,textAlign:"right",marginTop:4},
+  roleArrow:{color:"#1685BC",fontSize:22,fontWeight:"800"},
+  welcomeFootnote:{color:"#8B99A3",fontSize:10,lineHeight:18,textAlign:"center",marginTop:18,paddingHorizontal:12},
   header:{direction:"rtl",backgroundColor:"rgba(21,52,75,0.94)",minHeight:72,paddingHorizontal:16,paddingVertical:10,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
   brandWrap:{alignItems:"flex-end",flexShrink:1},brand:{color:"#fff",fontSize:21,fontWeight:"900",textAlign:"right"},caption:{color:"#C2C7CC",fontSize:10,marginTop:2,textAlign:"right"},
   cartTop:{direction:"rtl",backgroundColor:"rgba(255,255,255,0.14)",borderRadius:15,paddingHorizontal:11,paddingVertical:9,flexDirection:"row",alignItems:"center",gap:8},cartTopText:{color:"#fff",fontSize:11,fontWeight:"700"},topCount:{minWidth:23,height:23,borderRadius:15,backgroundColor:ORANGE,alignItems:"center",justifyContent:"center",paddingHorizontal:5},topCountText:{color:"#fff",fontSize:11,fontWeight:"900"},
-  scroller:{flex:1},content:{paddingHorizontal:15,paddingTop:15,paddingBottom:20},
+  scroller:{flex:1},content:{paddingHorizontal:15,paddingTop:15,paddingBottom:20,direction:"rtl"},
   heading:{color:DARK,fontSize:23,fontWeight:"900",textAlign:"right"},sub:{color:"#737C85",fontSize:12,marginTop:6,marginBottom:16,textAlign:"right",lineHeight:20},
   searchBox:{backgroundColor:"rgba(255,255,255,0.78)",borderRadius:17,borderWidth:1,borderColor:"rgba(255,255,255,0.95)",padding:15},searchHint:{color:"#8A929A",textAlign:"right",fontSize:13},
   hero:{backgroundColor:"rgba(21,52,75,0.92)",borderRadius:18,padding:18,marginTop:15,alignItems:"flex-end"},eyebrow:{color:ORANGE,textAlign:"right",alignSelf:"stretch",fontWeight:"800",fontSize:12},heroTitle:{color:"#fff",fontSize:19,fontWeight:"900",textAlign:"right",alignSelf:"stretch",marginTop:8},heroText:{color:"#D2D6DA",fontSize:12,lineHeight:22,textAlign:"right",alignSelf:"stretch",marginTop:8},
   button:{backgroundColor:ORANGE,minHeight:43,borderRadius:11,alignItems:"center",justifyContent:"center",paddingHorizontal:14,marginTop:12},buttonSmall:{minHeight:35,marginTop:8,paddingHorizontal:10},buttonSecondary:{backgroundColor:"rgba(230,242,250,0.9)"},buttonText:{color:"#fff",fontWeight:"800",fontSize:12},buttonSecondaryText:{color:DARK},
   section:{direction:"rtl",flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginTop:20,marginBottom:11},sectionTitle:{color:DARK,fontSize:14,fontWeight:"900"},link:{color:ORANGE,fontSize:12,fontWeight:"800"},
-  categories:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between"},categoryCard:{width:"48.5%",backgroundColor:"rgba(255,255,255,0.78)",borderWidth:1,borderColor:"rgba(255,255,255,0.95)",borderRadius:19,padding:12,marginBottom:10,alignItems:"flex-end"},categorySymbol:{color:ORANGE,fontSize:24},categoryName:{color:DARK,fontSize:12,fontWeight:"800",marginTop:7,textAlign:"right"},categoryHint:{color:"#8A929A",fontSize:10,marginTop:5},note:{color:"#89919A",fontSize:10,lineHeight:18,textAlign:"right",marginTop:12},
+  categories:{direction:"rtl",flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between"},categoryCard:{width:"48.5%",backgroundColor:"rgba(255,255,255,0.78)",borderWidth:1,borderColor:"rgba(255,255,255,0.95)",borderRadius:19,padding:12,marginBottom:10,alignItems:"flex-end"},categorySymbol:{color:ORANGE,fontSize:24},categoryName:{color:DARK,fontSize:12,fontWeight:"800",marginTop:7,textAlign:"right"},categoryHint:{color:"#8A929A",fontSize:10,marginTop:5},note:{color:"#89919A",fontSize:10,lineHeight:18,textAlign:"right",marginTop:12},
   input:{backgroundColor:"rgba(255,255,255,0.78)",borderWidth:1,borderColor:"rgba(255,255,255,0.96)",borderRadius:15,minHeight:47,paddingHorizontal:13,color:DARK},chips:{gap:8,paddingVertical:13},chip:{borderWidth:1,borderColor:"rgba(255,255,255,0.96)",borderRadius:20,paddingHorizontal:13,paddingVertical:8,backgroundColor:"rgba(255,255,255,0.78)"},chipOn:{backgroundColor:DARK,borderColor:DARK},chipText:{fontSize:11,color:"#68717A"},chipTextOn:{color:"#fff",fontWeight:"800"},layoutSwitch:{flexDirection:"row",gap:12},layoutText:{fontSize:10,color:"#9299A1"},on:{color:ORANGE,fontWeight:"900"},
-  productGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between"},productList:{gap:10},product:{width:"48.5%",backgroundColor:"rgba(255,255,255,0.78)",borderRadius:18,borderWidth:1,borderColor:"rgba(255,255,255,0.95)",overflow:"hidden",marginBottom:10},productRow:{direction:"rtl",width:"100%",flexDirection:"row",marginBottom:0},visual:{height:108,aspectRatio:1.15,backgroundColor:"rgba(215,237,250,0.85)",alignItems:"center",justifyContent:"center",overflow:"hidden",padding:7},visualList:{width:108,height:108,aspectRatio:undefined,flexShrink:0},visualFrame:{width:"100%",height:"100%",borderRadius:9,backgroundColor:"rgba(255,255,255,0.62)",alignItems:"center",justifyContent:"center",overflow:"hidden"},visualIcon:{fontSize:29,color:"#258CCB"},visualHint:{fontSize:9,color:"#68717A",marginTop:3,textAlign:"center"},productInfo:{flex:1,padding:10,alignItems:"flex-end"},productCategory:{color:ORANGE,fontSize:9,fontWeight:"800"},productName:{color:DARK,fontSize:12,fontWeight:"900",textAlign:"right",marginTop:4},productDesc:{color:"#7B858E",fontSize:10,lineHeight:17,textAlign:"right",marginTop:4},unit:{color:"#68717A",fontSize:10,marginTop:5},qtyRow:{direction:"rtl",flexDirection:"row",alignItems:"center",gap:10,marginTop:9},qtyBtn:{width:30,height:30,borderRadius:9,backgroundColor:"rgba(37,140,203,0.12)",alignItems:"center",justifyContent:"center"},qtyBtnText:{color:ORANGE,fontSize:19,fontWeight:"900"},qtyValue:{color:DARK,fontSize:13,fontWeight:"900"},empty:{textAlign:"center",color:"#7B858E",padding:24},
+  productGrid:{direction:"rtl",flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between"},productList:{gap:10},product:{width:"48.5%",backgroundColor:"rgba(255,255,255,0.78)",borderRadius:18,borderWidth:1,borderColor:"rgba(255,255,255,0.95)",overflow:"hidden",marginBottom:10},productRow:{direction:"rtl",width:"100%",flexDirection:"row",marginBottom:0},visual:{height:108,aspectRatio:1.15,backgroundColor:"rgba(215,237,250,0.85)",alignItems:"center",justifyContent:"center",overflow:"hidden",padding:7},visualList:{width:108,height:108,aspectRatio:undefined,flexShrink:0},visualFrame:{width:"100%",height:"100%",borderRadius:9,backgroundColor:"rgba(255,255,255,0.62)",alignItems:"center",justifyContent:"center",overflow:"hidden"},visualIcon:{fontSize:29,color:"#258CCB"},visualHint:{fontSize:9,color:"#68717A",marginTop:3,textAlign:"center"},productInfo:{flex:1,padding:10,alignItems:"flex-end"},productCategory:{color:ORANGE,fontSize:9,fontWeight:"800"},productName:{color:DARK,fontSize:12,fontWeight:"900",textAlign:"right",marginTop:4},productDesc:{color:"#7B858E",fontSize:10,lineHeight:17,textAlign:"right",marginTop:4},unit:{color:"#68717A",fontSize:10,marginTop:5},qtyRow:{direction:"rtl",flexDirection:"row",alignItems:"center",gap:10,marginTop:9},qtyBtn:{width:30,height:30,borderRadius:9,backgroundColor:"rgba(37,140,203,0.12)",alignItems:"center",justifyContent:"center"},qtyBtnText:{color:ORANGE,fontSize:19,fontWeight:"900"},qtyValue:{color:DARK,fontSize:13,fontWeight:"900"},empty:{textAlign:"center",color:"#7B858E",padding:24},
   cartPanel:{backgroundColor:"rgba(255,255,255,0.78)",borderRadius:19,padding:14,marginTop:12,borderWidth:1,borderColor:"rgba(255,255,255,0.96)",shadowColor:"#15344B",shadowOpacity:0.07,shadowRadius:14,elevation:3},orderActions:{marginTop:8},cartProduct:{direction:"rtl",flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingVertical:12,borderBottomWidth:1,borderBottomColor:"rgba(21,52,75,0.08)"},cartProductInfo:{flex:1,alignItems:"flex-end",paddingLeft:10},cartName:{color:DARK,fontSize:11,flex:1,textAlign:"right"},cartQty:{color:"#68717A",fontSize:10,marginTop:3},stickyCart:{direction:"rtl",minHeight:62,backgroundColor:"rgba(21,52,75,0.92)",paddingHorizontal:13,paddingVertical:8,flexDirection:"row",alignItems:"center",gap:11},stickyCartCount:{width:34,height:34,borderRadius:17,backgroundColor:ORANGE,alignItems:"center",justifyContent:"center"},stickyCartCountText:{color:"#fff",fontWeight:"900",fontSize:13},stickyCartMain:{flex:1,alignItems:"flex-end"},stickyCartLabel:{color:"#fff",fontWeight:"800",fontSize:12},stickyCartAction:{color:"#FFC18F",fontSize:10,fontWeight:"800",marginTop:3},
   sellerEntry:{backgroundColor:"rgba(255,255,255,0.78)",borderRadius:19,padding:14,marginTop:18,borderWidth:1,borderColor:"rgba(255,255,255,0.96)"},sellerEntryTitle:{color:DARK,fontSize:14,fontWeight:"900",textAlign:"right"},sellerEntryText:{color:"#737C85",fontSize:11,lineHeight:19,textAlign:"right",marginTop:5},
   emptyCard:{backgroundColor:"rgba(255,255,255,0.78)",borderRadius:16,padding:20,alignItems:"center",marginTop:16},emptyTitle:{color:DARK,fontSize:15,fontWeight:"900",marginBottom:8},order:{backgroundColor:"rgba(255,255,255,0.78)",borderRadius:19,padding:14,marginBottom:10,borderWidth:1,borderColor:"rgba(255,255,255,0.96)",shadowColor:"#15344B",shadowOpacity:0.06,shadowRadius:12,elevation:2},orderId:{color:DARK,fontWeight:"900",fontSize:12},orderDate:{color:"#89919A",fontSize:10},orderStatus:{color:ORANGE,fontSize:11,fontWeight:"800",textAlign:"right",marginBottom:8},orderItem:{color:"#59636D",fontSize:11,textAlign:"right",lineHeight:21},notice:{backgroundColor:"#FFF1E7",borderRadius:10,padding:12,marginTop:14},noticeText:{color:"#8B4A1D",fontSize:11,textAlign:"right"},
