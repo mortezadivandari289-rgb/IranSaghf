@@ -1,4 +1,4 @@
-# Redeploy after PBKDF2 hash-format correction
+# Deploy worker after PBKDF2 hash serializer fix
 name: Deploy Cloudflare Worker
 
 on:
