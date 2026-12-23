@@ -175,7 +175,9 @@ function MainApp() {
   }
 
 
-  if (!fontsLoaded) return <SafeAreaView style={s.safe}><View style={{flex:1,alignItems:"center",justifyContent:"center"}}><NativeText style={{fontFamily:"Vazirmatn_500Medium",color:DARK}}>در حال آماده‌سازی فونت برنامه...</NativeText></View></SafeAreaView>;\n\n  if (!role) return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
+  if (!fontsLoaded) return <SafeAreaView style={s.safe}><View style={{flex:1,alignItems:"center",justifyContent:"center"}}><NativeText style={{fontFamily:"Vazirmatn_500Medium",color:DARK}}>در حال آماده‌سازی فونت برنامه...</NativeText></View></SafeAreaView>;
+
+  if (!role) return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
     <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
     <View style={{flex:1,justifyContent:"center",padding:22}}>
       <View style={{backgroundColor:DARK,borderRadius:20,padding:22,alignItems:"flex-end"}}>
