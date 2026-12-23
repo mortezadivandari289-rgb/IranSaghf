@@ -9,6 +9,12 @@ function tokenKeyForRole(role) {
   return role === "admin" ? ADMIN_TOKEN_KEY : role === "customer" ? CUSTOMER_TOKEN_KEY : null;
 }
 
+export function normalizeIranianDigits(input) {
+  return String(input ?? "")
+    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+}
+
 export function normalizeIranianPhone(input) {
   const latinDigits = String(input || "")
     .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
@@ -114,7 +120,7 @@ export async function registerWithPhone({ phone, password, fullName, email, addr
     method: "POST",
     body: {
       phone: normalizeIranianPhone(phone),
-      password,
+      password: normalizeIranianDigits(password),
       fullName: String(fullName || "").trim(),
       ...(email?.trim() ? { email: email.trim() } : {}),
       ...(address?.trim() ? { address: address.trim() } : {}),
@@ -132,7 +138,7 @@ export async function bootstrapAdmin({ bootstrapKey, phone, password, fullName }
   const payload = await request("/v1/auth/admin/bootstrap", {
     method: "POST",
     headers: { "x-bootstrap-key": bootstrapKey },
-    body: { phone: normalizeIranianPhone(phone), password, fullName: String(fullName || "").trim() },
+    body: { phone: normalizeIranianPhone(phone), password: normalizeIranianDigits(password), fullName: String(fullName || "").trim() },
   });
   return { session: await persistSession(payload), user: payload.user };
 }
@@ -141,7 +147,7 @@ export async function signInWithPhone({ phone, password, adminOnly = false }) {
   const path = adminOnly ? "/v1/auth/admin/login" : "/v1/auth/customer/login";
   const payload = await request(path, {
     method: "POST",
-    body: { phone: normalizeIranianPhone(phone), password },
+    body: { phone: normalizeIranianPhone(phone), password: normalizeIranianDigits(password) },
     timeoutMs: 15000,
   });
   return { session: await persistSession(payload), user: payload.user };
@@ -198,7 +204,7 @@ export async function createAdminAccount({ phone, fullName, password }) {
   const payload = await adminRequest("/v1/auth/admin/create", {
     phone: normalizeIranianPhone(phone),
     fullName: String(fullName || "").trim(),
-    password,
+    password: normalizeIranianDigits(password),
   });
   return payload.admin;
 }
@@ -206,6 +212,6 @@ export async function createAdminAccount({ phone, fullName, password }) {
 export async function transferAdminOwnership({ targetPhone, password }) {
   return adminRequest("/v1/auth/admin/transfer-ownership", {
     targetPhone: normalizeIranianPhone(targetPhone),
-    password,
+    password: normalizeIranianDigits(password),
   });
 }
