@@ -23,13 +23,13 @@ class AppErrorBoundary extends Component {
   componentDidCatch(error, info) { console.error("IranSaghf render error:", error, info?.componentStack); }
   render() {
     if (this.state.error) {
-      return <SafeAreaView style={{ flex: 1, backgroundColor: "#EAF4FB", justifyContent: "center", padding: 24 }}>
+      return <View style={{ flex: 1, backgroundColor: "#EAF4FB", justifyContent: "center", padding: 24 }}>
         <View style={{ backgroundColor: "#FFFFFF", borderRadius: 18, padding: 20, borderWidth: 1, borderColor: "#D7E8F3" }}>
           <NativeText style={{ color: "#15344B", fontSize: 18, fontWeight: "700", textAlign: "right" }}>برنامه با یک خطای داخلی روبه‌رو شد.</NativeText>
           <NativeText style={{ color: "#536879", fontSize: 12, lineHeight: 20, textAlign: "right", marginTop: 10 }}>برای جلوگیری از بسته‌شدن ناگهانی، این صفحه نمایش داده شده است. متن خطا برای بررسی فنی:</NativeText>
           <NativeText selectable style={{ color: "#9B382E", fontSize: 11, lineHeight: 18, textAlign: "left", marginTop: 10 }}>{String(this.state.error?.message || "خطای نامشخص")}</NativeText>
         </View>
-      </SafeAreaView>;
+      </View>;
     }
     return this.props.children;
   }
