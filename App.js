@@ -32,27 +32,29 @@ function Quantity({ value, onMinus, onPlus }) {
 function productImageIndex(p) {
   const name = String(p.name || "");
   const sub = String(p.subCategory || "");
-  if (/پانل|گچ برگ|گچ‌برگ/.test(name + sub)) return 0;
-  if (/استاد|رانر|سازه|پروفیل|CW|UW|F47|U.*(رابط|سازه)/i.test(name + sub)) return 1;
-  if (/تایل|آکوستیک|سقف کاذب/.test(name + sub)) return 3;
-  if (/پیچ|اسکرو/.test(name + sub)) return 4;
-  if (/رولپلاک|انکر|اتصال|بست|براکت|کلیپس/.test(name + sub)) return 5;
-  if (/پیچ زن|اسکروگان|دریل|پیچ‌گوشتی/.test(name + sub)) return 6;
-  if (/قیچی|پانچ|انبر|برش|اره|فرز/.test(name + sub)) return 7;
-  if (/بتونه|درزگیر|ماستیک|ملات/.test(name + sub)) return 8;
-  if (/پشم|عایق|الیاف|مینرال/.test(name + sub)) return 9;
-  if (/دریچه|بازدید/.test(name + sub)) return 10;
-  if (/دکور|چوب|طرح چوب|MDF/.test(name + sub)) return 11;
-  if (/LED|ال ای دی|روشنایی|چراغ/.test(name + sub)) return 12;
-  if (/آلومینیوم|نبشی|لبه|ترانک|قرنیز/.test(name + sub)) return 13;
-  if (/آویز|فنر|سیم|hanger/.test(name + sub)) return 14;
-  if (/ابزار|کیت|ست/.test(name + sub)) return 15;
-  if (/آسمان|HT|سقف/.test(name + sub)) return 12;
+  const category = String(p.mainCategory || p.category || "");
+  const value = name + " " + sub + " " + category;
+  if (/پانل|گچ.?برگ|کناف/.test(value)) return 0;
+  if (/استاد|رانر|سازه|پروفیل|CW|UW|F47/.test(value)) return 1;
+  if (/تایل|آکوستیک|شبکه سقف/.test(value)) return 2;
+  if (/طلق|پلی.?کربنات/.test(value)) return 3;
+  if (/پیچ|اسکرو/.test(value)) return 4;
+  if (/میخ|چاشنی|رول.?پلاک|انکر/.test(value)) return 5;
+  if (/بتونه|درزگیر|ماستیک|نوار/.test(value)) return 6;
+  if (/پشم|عایق|الیاف|مینرال/.test(value)) return 7;
+  if (/براکت|کلیپس|بست|اتصال|آویز|فنر/.test(value)) return 8;
+  if (/نبشی|لبه.?یو|ترانک|قرنیز|گوشه.?گیر/.test(value)) return 9;
+  if (/دریچه|بازدید/.test(value)) return 10;
+  if (/دیوارپوش|دکور|MDF|طرح چوب/.test(value)) return 11;
+  if (/آسمان مجازی|آسمان مولتی/.test(value)) return 12;
+  if (/LED|ال.?ای.?دی|روشنایی|چراغ/.test(value)) return 13;
+  if (/شبکه|سقف کاذب/.test(value)) return 14;
+  if (/متعلقات|ملزومات|ابزارآلات/.test(value)) return 15;
   return 1;
 }
 function ProductImage({ product }) {
   const index = productImageIndex(product);
-  const symbols = ["▤", "╱", "▦", "▥", "⌁", "🔩", "⚙", "▰", "◫", "▧", "▥", "▱", "▤", "⌖", "🧰", "▣"];
+  const symbols = ["▤", "╱", "▦", "▥", "⌁", "⌖", "▱", "▧", "⌑", "⌜", "▣", "▤", "☁", "▤", "▦", "◈"];
   return <View style={{ width: "100%", height: "100%", overflow: "hidden", backgroundColor: "#E8F3FA", alignItems: "center", justifyContent: "center" }}>
     <NativeText style={{ color: "#258CCB", fontSize: 46, fontWeight: "700" }}>{symbols[index] || "▦"}</NativeText>
   </View>;
