@@ -41,7 +41,7 @@ async function verifyPassword(password, stored) {
     [scheme, iterationsText, salt, expected] = stored.split("$");
   } else {
     // Backward compatibility with hashes created by the earlier delimiter-free serializer.
-    const legacy = stored.match(/^pbkdf2(\\d{5,6})([0-9a-f]{32})([0-9a-f]{64})$/i);
+    const legacy = stored.match(/^pbkdf2(\d{5,6})([0-9a-f]{32})([0-9a-f]{64})$/i);
     if (!legacy) return false;
     [, iterationsText, salt, expected] = legacy;
     scheme = "pbkdf2";
