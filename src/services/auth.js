@@ -18,38 +18,42 @@ export function normalizeIranianPhone(input) {
   return phone;
 }
 
-async function request(path, { method = "GET", body, token, headers: extraHeaders = {} } = {}) {
+async function request(path, { method = "GET", body, token, headers: extraHeaders = {}, timeoutMs = 12000 } = {}) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
-  let response;
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-    signal: controller.signal,
-    method,
-    headers: {
-      Accept: "application/json",
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...extraHeaders,
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      signal: controller.signal,
+      method,
+      headers: {
+        Accept: "application/json",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...extraHeaders,
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
+    const payload = await response.json().catch((cause) => {
+      if (cause?.name === "AbortError") throw cause;
+      return null;
+    });
+    if (!response.ok || payload?.ok !== true) {
+      const error = new Error(payload?.message || "ارتباط با سامانه انجام نشد. دوباره تلاش کنید.");
+      error.status = response.status;
+      throw error;
+    }
+    return payload;
   } catch (cause) {
-    const error = new Error(cause?.name === "AbortError" ? "پاسخ سرور بیش از حد طول کشید. اتصال اینترنت را بررسی و دوباره تلاش کنید." : "ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.");
+    if (cause?.status) throw cause;
+    const error = new Error(cause?.name === "AbortError"
+      ? "پاسخ سرور بیش از حد طول کشید. اتصال اینترنت را بررسی و دوباره تلاش کنید."
+      : "ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.");
     error.cause = cause;
     throw error;
   } finally {
     clearTimeout(timeout);
   }
-  const payload = await response.json().catch(() => null);
-  if (!response.ok || payload?.ok !== true) {
-    const error = new Error(payload?.message || "ارتباط با سامانه انجام نشد. دوباره تلاش کنید.");
-    error.status = response.status;
-    throw error;
-  }
-  return payload;
 }
-
 async function persistSession(payload) {
   if (!payload?.token || !payload?.user) throw new Error("پاسخ ورود از سرور معتبر نیست.");
   await SecureStore.setItemAsync(TOKEN_KEY, payload.token);
@@ -102,17 +106,18 @@ export async function signOut() {
   }
 }
 
-export async function getCurrentSession() {
+export async function getCurrentSession({ timeoutMs = 7000 } = {}) {
   const token = await SecureStore.getItemAsync(TOKEN_KEY);
   if (!token) return null;
   try {
-    const payload = await request("/v1/auth/me", { token });
+    const payload = await request("/v1/auth/me", { token, timeoutMs });
     return { token, user: payload.user };
   } catch (error) {
     if (error?.status === 401 || error?.status === 403) {
       await SecureStore.deleteItemAsync(TOKEN_KEY);
+      return null;
     }
-    return null;
+    throw error;
   }
 }
 
