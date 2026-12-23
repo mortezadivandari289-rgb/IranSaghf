@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   notice: { backgroundColor: "rgba(255,255,255,0.78)", borderRadius: 22, padding: 22, marginTop: 18, alignItems: "stretch", borderWidth: 1, borderColor: "rgba(255,255,255,0.96)", shadowColor: "#15344B", shadowOpacity: 0.1, shadowRadius: 16, elevation: 4 },
   title: { color: DARK, fontSize: 19, fontWeight: "800", textAlign: "right", marginBottom: 14 },
   description: { color: "#68717A", fontSize: 13, lineHeight: 23, textAlign: "right", marginTop: 10 },
-  input: { minHeight: 50, borderWidth: 1, borderColor: "rgba(255,255,255,0.96)", borderRadius: 13, paddingHorizontal: 13, marginBottom: 12, color: DARK, backgroundColor: "rgba(235,246,252,0.72)", textAlign: "right", writingDirection: "rtl" },
+  input: { minHeight: 50, borderWidth: 1, borderColor: "rgba(255,255,255,0.96)", borderRadius: 15, paddingHorizontal: 14, marginBottom: 12, color: DARK, backgroundColor: "rgba(235,246,252,0.72)", textAlign: "right", writingDirection: "rtl" },
   primaryButton: { minHeight: 48, borderRadius: 12, backgroundColor: ORANGE, alignItems: "center", justifyContent: "center", marginTop: 4 },
   primaryButtonText: { color: "#fff", fontSize: 14, fontWeight: "800" },
   switchButton: { alignItems: "center", paddingVertical: 15 },
