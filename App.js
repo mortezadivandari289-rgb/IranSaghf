@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { KeyboardAvoidingView, Platform } from "react-native";
+import { Image, KeyboardAvoidingView, Platform } from "react-native";
 import { I18nManager, ScrollView, StatusBar, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import AuthScreen from "./src/screens/AuthScreen";
@@ -26,10 +26,40 @@ function Quantity({ value, onMinus, onPlus }) {
   return <View style={s.qtyRow}><TouchableOpacity accessibilityRole="button" accessibilityLabel="کاهش تعداد" style={s.qtyBtn} onPress={onMinus}><Text style={s.qtyBtnText}>−</Text></TouchableOpacity><Text style={s.qtyValue}>{value}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="افزایش تعداد" style={s.qtyBtn} onPress={onPlus}><Text style={s.qtyBtnText}>+</Text></TouchableOpacity></View>;
 }
 
+function productImageIndex(p) {
+  const name = String(p.name || "");
+  const sub = String(p.subCategory || "");
+  if (/پانل|گچ برگ|گچ‌برگ/.test(name + sub)) return 0;
+  if (/استاد|رانر|سازه|پروفیل|CW|UW|F47|U.*(رابط|سازه)/i.test(name + sub)) return 1;
+  if (/تایل|آکوستیک|سقف کاذب/.test(name + sub)) return 3;
+  if (/پیچ|اسکرو/.test(name + sub)) return 4;
+  if (/رولپلاک|انکر|اتصال|بست|براکت|کلیپس/.test(name + sub)) return 5;
+  if (/پیچ زن|اسکروگان|دریل|پیچ‌گوشتی/.test(name + sub)) return 6;
+  if (/قیچی|پانچ|انبر|برش|اره|فرز/.test(name + sub)) return 7;
+  if (/بتونه|درزگیر|ماستیک|ملات/.test(name + sub)) return 8;
+  if (/پشم|عایق|الیاف|مینرال/.test(name + sub)) return 9;
+  if (/دریچه|بازدید/.test(name + sub)) return 10;
+  if (/دکور|چوب|طرح چوب|MDF/.test(name + sub)) return 11;
+  if (/LED|ال ای دی|روشنایی|چراغ/.test(name + sub)) return 12;
+  if (/آلومینیوم|نبشی|لبه|ترانک|قرنیز/.test(name + sub)) return 13;
+  if (/آویز|فنر|سیم|hanger/.test(name + sub)) return 14;
+  if (/ابزار|کیت|ست/.test(name + sub)) return 15;
+  if (/آسمان|HT|سقف/.test(name + sub)) return 12;
+  return 1;
+}
+function ProductImage({ product }) {
+  const index = productImageIndex(product);
+  const cell = 94;
+  return <View style={{ width: "100%", height: "100%", overflow: "hidden", backgroundColor: "#E8F3FA" }}>
+    <Image source={require("./assets/catalog-products-sprite.jpg")} resizeMode="stretch"
+      style={{ width: cell * 4, height: cell * 4, transform: [{ translateX: -(index % 4) * cell }, { translateY: -Math.floor(index / 4) * cell }] }} />
+  </View>;
+}
+
 const ProductCard = React.memo(function ProductCard({ p, layout, quantity, onQty }) {
   return <View style={[s.product, layout === "list" && s.productRow]}>
     <TouchableOpacity activeOpacity={0.85} onPress={() => onQty(p.id, 1)} style={[s.visual, layout === "list" && s.visualList]} accessibilityRole="button" accessibilityLabel={`افزودن ${p.name} به سبد سفارش`}>
-      <View style={s.visualFrame}><Text style={s.visualIcon}>▧</Text><Text style={s.visualHint}>برای افزودن لمس کنید</Text></View>
+      <View style={s.visualFrame}><ProductImage product={p}/></View>
     </TouchableOpacity>
     <View style={s.productInfo}>
       <Text style={s.productCategory}>{p.mainCategory || p.category}{p.subCategory ? " · " + p.subCategory : ""}</Text>
