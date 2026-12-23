@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Component, useEffect, useMemo, useRef, useState } from "react";
 import { useFonts } from "@expo-google-fonts/vazirmatn/useFonts";
 import { Vazirmatn_300Light, Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold } from "@expo-google-fonts/vazirmatn";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -16,6 +16,24 @@ I18nManager.forceRTL(true);
 function fontFamilyForWeight(weight) { const value = Number(weight || 400); return value >= 700 ? "Vazirmatn_700Bold" : value >= 500 ? "Vazirmatn_500Medium" : value <= 300 ? "Vazirmatn_300Light" : "Vazirmatn_400Regular"; }
 function Text({ style, ...props }) { const flat = StyleSheet.flatten(style) || {}; return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl", fontFamily: fontFamilyForWeight(flat.fontWeight) }, style]} />; }
 function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[{ textAlign: "right", writingDirection: "rtl", fontFamily: "Vazirmatn_400Regular" }, style]} />; }
+
+class AppErrorBoundary extends Component {
+  constructor(props) { super(props); this.state = { error: null }; }
+  static getDerivedStateFromError(error) { return { error }; }
+  componentDidCatch(error, info) { console.error("IranSaghf render error:", error, info?.componentStack); }
+  render() {
+    if (this.state.error) {
+      return <SafeAreaView style={{ flex: 1, backgroundColor: "#EAF4FB", justifyContent: "center", padding: 24 }}>
+        <View style={{ backgroundColor: "#FFFFFF", borderRadius: 18, padding: 20, borderWidth: 1, borderColor: "#D7E8F3" }}>
+          <NativeText style={{ color: "#15344B", fontSize: 18, fontWeight: "700", textAlign: "right" }}>برنامه با یک خطای داخلی روبه‌رو شد.</NativeText>
+          <NativeText style={{ color: "#536879", fontSize: 12, lineHeight: 20, textAlign: "right", marginTop: 10 }}>برای جلوگیری از بسته‌شدن ناگهانی، این صفحه نمایش داده شده است. متن خطا برای بررسی فنی:</NativeText>
+          <NativeText selectable style={{ color: "#9B382E", fontSize: 11, lineHeight: 18, textAlign: "left", marginTop: 10 }}>{String(this.state.error?.message || "خطای نامشخص")}</NativeText>
+        </View>
+      </SafeAreaView>;
+    }
+    return this.props.children;
+  }
+}
 
 const ORANGE = "#258CCB";
 const DARK = "#15344B";
@@ -101,7 +119,7 @@ function MainApp() {
   const [customerSession,setCustomerSession] = useState(null);
   const [products,setProducts] = useState(PRODUCTS);
   const [productsLoaded,setProductsLoaded] = useState(false);
-  useEffect(()=>{ let active=true; AsyncStorage.getItem("iran-saghf.products.v1").then(raw=>{ if(active && raw){ const saved=JSON.parse(raw); if(Array.isArray(saved) && !(saved.length===8 && saved.every(p=>String(p.id).startsWith("p")))) setProducts(saved); } }).catch(()=>{}).finally(()=>{if(active)setProductsLoaded(true);}); return ()=>{active=false;}; },[]);
+  useEffect(()=>{ let active=true; AsyncStorage.getItem("iran-saghf.products.v1").then(raw=>{ if(active && raw){ const saved=JSON.parse(raw); const valid=Array.isArray(saved) && saved.length>0 && saved.every(p=>p && typeof p==="object" && (typeof p.id==="string" || typeof p.id==="number") && typeof p.name==="string"); if(valid && !(saved.length===8 && saved.every(p=>String(p.id).startsWith("p")))) setProducts(saved); } }).catch(()=>{}).finally(()=>{if(active)setProductsLoaded(true);}); return ()=>{active=false;}; },[]);
   useEffect(()=>{ if(productsLoaded) AsyncStorage.setItem("iran-saghf.products.v1",JSON.stringify(products)).catch(()=>{}); },[products,productsLoaded]);
   const [active,setActive] = useState("home");
   const [query,setQuery] = useState("");
@@ -125,9 +143,18 @@ function MainApp() {
       .then(entries=>{
         if(!active) return;
         const saved=Object.fromEntries(entries);
-        if(saved["iran-saghf.cart.v1"]) setCart(JSON.parse(saved["iran-saghf.cart.v1"]));
-        if(saved["iran-saghf.orders.v1"]) setOrders(JSON.parse(saved["iran-saghf.orders.v1"]));
-        if(saved["iran-saghf.notifications.v1"]) setNotifications(JSON.parse(saved["iran-saghf.notifications.v1"]));
+        if(saved["iran-saghf.cart.v1"]) {
+          const value=JSON.parse(saved["iran-saghf.cart.v1"]);
+          if(value && typeof value==="object" && !Array.isArray(value)) setCart(Object.fromEntries(Object.entries(value).filter(([id,qty])=>id && Number.isFinite(Number(qty)) && Number(qty)>0).map(([id,qty])=>[id,Number(qty)])));
+        }
+        if(saved["iran-saghf.orders.v1"]) {
+          const value=JSON.parse(saved["iran-saghf.orders.v1"]);
+          if(Array.isArray(value)) setOrders(value.filter(order=>order && typeof order==="object" && Array.isArray(order.items)).map(order=>({...order,items:order.items.filter(item=>item && typeof item==="object").map(item=>({...item,qty:Number.isFinite(Number(item.qty))?Number(item.qty):0}))})));
+        }
+        if(saved["iran-saghf.notifications.v1"]) {
+          const value=JSON.parse(saved["iran-saghf.notifications.v1"]);
+          if(Array.isArray(value)) setNotifications(value.filter(item=>item && typeof item==="object"));
+        }
       })
       .catch(()=>{})
       .finally(()=>{if(active)setWorkflowDataLoaded(true);});
@@ -346,7 +373,7 @@ function MainApp() {
   </SafeAreaView>;
 }
 
-export default function App(){ return <SafeAreaProvider><MainApp/></SafeAreaProvider>; }
+export default function App(){ return <AppErrorBoundary><SafeAreaProvider><MainApp/></SafeAreaProvider></AppErrorBoundary>; }
 
 const s=StyleSheet.create({
   safe:{flex:1,backgroundColor:"#EAF4FB",direction:"rtl"},
