@@ -14,7 +14,7 @@ const DARK = colors.navy;
 function digitsOnly(value) { return String(value ?? "").replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9]/g, ""); }
 
 function Action({ title, onPress, secondary=false, disabled=false }) {
-  return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={[secondary ? surfaces.secondaryButton : surfaces.primaryButton, s.action, secondary && s.secondary, disabled && s.disabled]}><Text style={[s.actionText, secondary && s.secondaryText]}>{title}</Text></TouchableOpacity>;
+  return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.action, secondary ? surfaces.secondaryButton : surfaces.primaryButton, disabled && s.disabled]}><Text style={[s.actionText, secondary && s.secondaryText]}>{title}</Text></TouchableOpacity>;
 }
 
 export default function SellerPanel({ orders, notifications=[], products=[], onUpdateProducts=()=>{}, onBack, onUpdateOrder, onInputFocus, adminAuthenticated=false, adminSession=null }) {
