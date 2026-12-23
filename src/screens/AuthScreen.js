@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { bootstrapAdmin, getAdminBootstrapStatus, getCurrentSession, registerWithPhone, signInWithPhone, signOut } from "../services/auth";
+import { colors, spacing, surfaces } from "../theme";
 
 function fontFamilyForWeight(weight) {
   const value = Number(weight || 400);
@@ -18,14 +19,14 @@ function fontFamilyForWeight(weight) {
 }
 function Text({ style, ...props }) {
   const flat = StyleSheet.flatten(style) || {};
-  return <NativeText {...props} style={[style, { fontFamily: fontFamilyForWeight(flat.fontWeight), textAlign: "right", writingDirection: "rtl" }]} />;
+  return <NativeText {...props} style={[style, { fontFamily: fontFamilyForWeight(flat.fontWeight), fontSize: Math.max(Number(flat.fontSize || 14), 12), textAlign: "right", writingDirection: "rtl" }]} />;
 }
 function TextInput({ style, ...props }) {
   return <NativeTextInput {...props} style={[style, { fontFamily: "Vazirmatn_400Regular", textAlign: "right", writingDirection: "rtl" }]} />;
 }
 
-const ORANGE = "#258CCB";
-const DARK = "#15344B";
+const ORANGE = colors.primary;
+const DARK = colors.navy;
 
 export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }) {
   const [session, setSession] = useState(null);
@@ -171,12 +172,12 @@ const styles = StyleSheet.create({
   brandTitle:{color:"#FFFFFF",fontSize:27,fontWeight:"900",marginTop:6},
   brandSubtitle:{color:"#D8E5ED",fontSize:11,marginTop:5},
   formEyebrow:{color:"#1685BC",fontSize:11,fontWeight:"900",textAlign:"right",marginBottom:5},
-  card: { backgroundColor: "#FFFFFF", borderRadius:22, padding:20, marginTop:0, borderWidth:1, borderColor:"#E4EDF2", shadowColor:"#15344B", shadowOpacity:0.08, shadowRadius:16, elevation:4 },
+  card: { ...surfaces.card, padding: spacing.xl, marginTop: 0 },
   notice: { backgroundColor: "rgba(255,255,255,0.78)", borderRadius: 22, padding: 22, marginTop: 18, alignItems: "stretch", borderWidth: 1, borderColor: "rgba(255,255,255,0.96)", shadowColor: "#15344B", shadowOpacity: 0.1, shadowRadius: 16, elevation: 4 },
   title: { color: DARK, fontSize: 21, fontWeight: "900", textAlign: "right", marginBottom: 16 },
   description: { color: "#68717A", fontSize: 13, lineHeight: 23, textAlign: "right", marginTop: 10 },
-  input: { minHeight: 52, borderWidth: 1, borderColor: "#DFE9EF", borderRadius: 14, paddingHorizontal: 14, marginBottom: 13, color: DARK, backgroundColor: "#F6FAFC", textAlign: "right", writingDirection: "rtl" },
-  primaryButton: { minHeight: 52, borderRadius: 14, backgroundColor: "#167FB5", alignItems: "center", justifyContent: "center", marginTop: 7, shadowColor:"#167FB5",shadowOpacity:0.18,shadowRadius:8,elevation:2 },
+  input: { ...surfaces.input, minHeight: 52, marginBottom: spacing.md },
+  primaryButton: { ...surfaces.primaryButton, minHeight: 52, marginTop: spacing.sm, shadowColor: colors.primary, shadowOpacity: 0.18, shadowRadius: 8, elevation: 2 },
   primaryButtonText: { color: "#fff", fontSize: 14, fontWeight: "800" },
   switchButton: { alignItems: "center", paddingVertical: 15 },
   switchText: { color: ORANGE, fontSize: 13, fontWeight: "700" },
