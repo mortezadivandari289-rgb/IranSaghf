@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   resultCount: { color: palette.muted, fontSize: 12 },
   products: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   productsList: { flexDirection: "column" },
-  productWrap: { width: "48.5%" },
+  productWrap: { width: "48%" },
   productWrapList: { width: "100%" },
   product: { minHeight: 150, backgroundColor: palette.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: palette.border, padding: spacing.md, justifyContent: "space-between", gap: spacing.md },
   productList: { minHeight: 100 },
