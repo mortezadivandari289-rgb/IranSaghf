@@ -3,11 +3,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import BackendSettings from "./BackendSettings";
 import { colors, spacing, surfaces } from "../theme";
 import { createAdminAccount, transferAdminOwnership } from "../services/auth";
-import { ScrollView, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
-
-function fontFamilyForWeight(weight) { const value = Number(weight || 400); return value >= 700 ? "Vazirmatn_700Bold" : value >= 500 ? "Vazirmatn_500Medium" : value <= 300 ? "Vazirmatn_300Light" : "Vazirmatn_400Regular"; }
-function Text({ style, ...props }) { const flat = StyleSheet.flatten(style) || {}; return <NativeText {...props} style={[style, { textAlign: "right", writingDirection: "rtl", fontFamily: fontFamilyForWeight(flat.fontWeight), fontSize: Math.max(Number(flat.fontSize || 14), 12) }]} />; }
-function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[style, { textAlign: "right", writingDirection: "rtl", fontFamily: "Vazirmatn_400Regular" }]} />; }
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { RTLText as Text, RTLTextInput as TextInput } from "../components/RTL";
 
 const ORANGE = colors.primary;
 const DARK = colors.navy;
