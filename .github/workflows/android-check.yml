@@ -1,8 +1,9 @@
 name: Build Android APK
+# Build includes the current RTL root and native welcome illustration.
 
 on:
   push:
-    branches: [main, 'ui/**', 'test/**']
+    branches: [main, 'ui/**', 'test/**', 'fix/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
