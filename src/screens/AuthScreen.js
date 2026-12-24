@@ -155,7 +155,9 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
         <Text style={styles.switchText}>{mode === "login" ? "حساب ندارید؟ ثبت‌نام مشتری" : "قبلاً ثبت‌نام کرده‌اید؟ ورود"}</Text>
       </TouchableOpacity>}
       {adminOnly && bootstrapAvailable && <TouchableOpacity style={styles.switchButton} onPress={() => { setBootstrapMode(!bootstrapMode); setMessage(""); }}><Text style={styles.switchText}>{bootstrapMode ? "بازگشت به ورود مدیر" : "راه‌اندازی اولین مدیر سامانه"}</Text></TouchableOpacity>}
-      {adminOnly && <TouchableOpacity style={styles.switchButton} onPress={onCancel}><Text style={styles.switchText}>بازگشت</Text></TouchableOpacity>}
+      {(adminOnly || !!onCancel) && <TouchableOpacity accessibilityRole="button" style={styles.backToMainButton} onPress={onCancel} disabled={busy}>
+        <Text style={styles.backToMainText}>بازگشت به صفحه اصلی</Text>
+      </TouchableOpacity>}
       {!adminOnly && <Text style={styles.hint}>توجه: تا زمان راه‌اندازی تأیید پیامکی، مالکیت شماره موبایل تأیید نمی‌شود.</Text>}
       {adminOnly && <Text style={styles.hint}>{bootstrapMode ? "این راه‌اندازی فقط یک بار انجام می‌شود. کلید محرمانه را از تنظیمات Cloudflare دریافت کنید و در اختیار دیگران نگذارید." : "ورود مدیر فقط برای حسابی امکان‌پذیر است که قبلاً توسط مالک سامانه ایجاد شده باشد."}</Text>}
       </View>
@@ -180,6 +182,8 @@ const styles = StyleSheet.create({
   primaryButton: { ...surfaces.primaryButton, minHeight: 52, marginTop: spacing.sm, shadowColor: colors.primary, shadowOpacity: 0.18, shadowRadius: 8, elevation: 2 },
   primaryButtonText: { color: "#fff", fontSize: 14, fontWeight: "800" },
   switchButton: { alignItems: "center", paddingVertical: 15 },
+  backToMainButton: { alignItems: "center", justifyContent: "center", minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: "#9CCBFA", backgroundColor: "#F1F7FF", marginTop: 8, paddingHorizontal: 14 },
+  backToMainText: { color: "#0867CF", fontSize: 13, fontWeight: "800" },
   switchText: { color: ORANGE, fontSize: 13, fontWeight: "700" },
   message: { color: "#56616B", fontSize: 12, textAlign: "right", marginTop: 12, lineHeight: 20 },
   hint: { color: "#89919A", fontSize: 11, textAlign: "right", lineHeight: 18, marginTop: 8 },
