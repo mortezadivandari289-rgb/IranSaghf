@@ -62,11 +62,11 @@ function Skyline() {
 function RoleButton({seller=false,onPress}) {
   return (
     <TouchableOpacity accessibilityRole="button" activeOpacity={0.88} onPress={onPress} style={[styles.roleButton,seller&&styles.sellerButton]}>
+      <View style={[styles.arrowCircle,seller&&styles.sellerArrowCircle]}><PersianText style={[styles.arrow,seller&&styles.sellerArrow]}>‹</PersianText></View>
+      <PersianText style={[styles.roleLabel,seller&&styles.sellerLabel]}>{seller?"ورود فروشنده":"ورود مشتری"}</PersianText>
       <View style={[styles.roleIcon,seller&&styles.sellerIcon]}>
         {seller ? <View style={styles.storeIcon}><View style={styles.storeRoof}/><View style={styles.storeBody}><View style={styles.storeDoor}/></View></View> : <View style={styles.userIcon}><View style={styles.userHead}/><View style={styles.userBody}/></View>}
       </View>
-      <PersianText style={[styles.roleLabel,seller&&styles.sellerLabel]}>{seller?"ورود فروشنده":"ورود مشتری"}</PersianText>
-      <View style={[styles.arrowCircle,seller&&styles.sellerArrowCircle]}><PersianText style={[styles.arrow,seller&&styles.sellerArrow]}>‹</PersianText></View>
     </TouchableOpacity>
   );
 }
@@ -133,7 +133,7 @@ const styles=StyleSheet.create({
   sofaSeat:{position:"absolute",left:"10%",bottom:22,width:"50%",height:32,backgroundColor:"#E8EAEC",borderRadius:12},
   sofaCushion:{position:"absolute",left:"24%",bottom:61,width:29,height:24,backgroundColor:"#83B7E5",borderRadius:8},
   floor:{position:"absolute",bottom:0,left:0,right:0,height:24,backgroundColor:"#C6D9E8",borderTopWidth:3,borderColor:"#FFFFFF"},
-  welcomeCopy:{alignItems:"flex-end",paddingTop:22,paddingBottom:17},
+  welcomeCopy:{alignItems:"flex-start",paddingTop:22,paddingBottom:17},
   welcomeTitle:{fontSize:24,color:NAVY},
   welcomeSubtitle:{fontSize:16,color:"#233D68",marginTop:6},
   buttons:{gap:14},
@@ -141,7 +141,7 @@ const styles=StyleSheet.create({
   sellerButton:{backgroundColor:"#FFFFFF",borderWidth:2,borderColor:"#9CCBFA",shadowOpacity:0.07},
   roleIcon:{width:54,height:54,borderRadius:27,backgroundColor:"rgba(255,255,255,0.16)",alignItems:"center",justifyContent:"center"},
   sellerIcon:{backgroundColor:"#E7F2FF"},
-  roleLabel:{flex:1,color:"#FFFFFF",fontSize:20,marginRight:12},
+  roleLabel:{flex:1,color:"#FFFFFF",fontSize:20,marginLeft:12,marginRight:0,textAlign:"right",writingDirection:"rtl"},
   sellerLabel:{color:NAVY},
   userIcon:{width:35,height:39,alignItems:"center",justifyContent:"flex-end"},
   userHead:{width:17,height:17,borderRadius:10,backgroundColor:"#FFFFFF",marginBottom:3},
@@ -155,7 +155,7 @@ const styles=StyleSheet.create({
   arrow:{fontSize:38,color:"#FFFFFF",lineHeight:42,marginTop:-5},
   sellerArrow:{color:BLUE},
   footer:{height:100,marginTop:20,justifyContent:"center",overflow:"hidden"},
-  footerTextWrap:{position:"absolute",left:0,top:17,zIndex:2,alignItems:"flex-start"},
+  footerTextWrap:{position:"absolute",right:0,top:17,zIndex:2,alignItems:"flex-start"},
   footerText:{fontSize:17,color:NAVY},
   footerLine:{height:3,width:120,backgroundColor:BLUE,marginTop:7,transform:[{rotate:"-5deg"}]},
   skyline:{position:"absolute",right:0,bottom:0,left:"39%",height:94,flexDirection:"row-reverse",alignItems:"flex-end",justifyContent:"space-around",opacity:0.75},
