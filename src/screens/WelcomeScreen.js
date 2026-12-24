@@ -115,7 +115,7 @@ const styles=StyleSheet.create({
   footerTextWrap:{position:"absolute",start:0,top:17,zIndex:2,alignItems:"flex-start",direction:"rtl"},
   footerText:{fontSize:17,color:NAVY,textAlign:"right",writingDirection:"rtl"},
   footerLine:{height:3,width:120,backgroundColor:BLUE,marginTop:7,transform:[{rotate:"-5deg"}]},
-  skyline:{position:"absolute",start:0,bottom:0,end:"39%",height:94,flexDirection:"row-reverse",alignItems:"flex-end",justifyContent:"space-around",opacity:0.75},
+  skyline:{position:"absolute",start:0,bottom:0,end:"39%",height:94,flexDirection:"row",alignItems:"flex-end",justifyContent:"space-around",opacity:0.75},
   building:{borderWidth:1,borderColor:"#6FAFE8",backgroundColor:"#D9ECFF",justifyContent:"flex-start",alignItems:"center",paddingTop:5},
   buildingWindows:{width:"70%",height:"85%",flexDirection:"row",flexWrap:"wrap",justifyContent:"space-around",gap:3},
   bottomWave:{position:"absolute",bottom:-36,left:-30,right:-30,height:55,borderRadius:80,backgroundColor:"#0867CF",opacity:0.95}
