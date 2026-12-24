@@ -1,9 +1,9 @@
 name: Build Android APK
-# Build includes the current RTL root and native welcome illustration.
+# Independent APK build for the clean v2 rewrite.
 
 on:
   push:
-    branches: [main, 'ui/**', 'test/**', 'fix/**']
+    branches: [main, 'ui/**', 'test/**', 'fix/**', 'rewrite/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -18,36 +18,29 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-
       - name: Generate Android native project
         run: npx expo prebuild --platform android --non-interactive
-
       - name: Build standalone release APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleRelease --no-daemon
-
       - name: Verify JavaScript bundle is packaged
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           unzip -l "$APK" | grep -q 'assets/index.android.bundle'
-
       - name: Upload standalone APK
         uses: actions/upload-artifact@v4
         with:
