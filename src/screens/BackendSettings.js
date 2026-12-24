@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View, ActivityIndicator } from "react-native";
+import { StyleSheet, TouchableOpacity, View, ActivityIndicator } from "react-native";
+import { RTLText as Text, RTLTextInput as TextInput } from "../components/RTL";
 
-function fontFamilyForWeight(weight) { const value = Number(weight || 400); return value >= 700 ? "Vazirmatn_700Bold" : value >= 500 ? "Vazirmatn_500Medium" : value <= 300 ? "Vazirmatn_300Light" : "Vazirmatn_400Regular"; }
-function Text({ style, ...props }) { const flat = StyleSheet.flatten(style) || {}; return <NativeText {...props} style={[{ fontFamily: fontFamilyForWeight(flat.fontWeight), textAlign: "right", writingDirection: "rtl" }, style]} />; }
-function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[{ fontFamily: "Vazirmatn_400Regular", textAlign: "right", writingDirection: "rtl" }, style]} />; }
 import { getBackendConfig, getAvailableBackendProviders, testBackendConfig, saveBackendConfig } from "../services/backend";
 
 const DARK = "#15344B";
