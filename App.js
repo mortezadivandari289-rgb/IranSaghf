@@ -401,7 +401,7 @@ const s=StyleSheet.create({
   header:{...surfaces.rowRtl,backgroundColor:"rgba(21,52,75,0.94)",minHeight:72,paddingHorizontal:16,paddingVertical:10,alignItems:"center",justifyContent:"space-between"},
   brandWrap:{alignItems:"flex-end",flexShrink:1},brand:{color:"#fff",fontSize:21,fontWeight:"900",textAlign:"right"},caption:{color:"#C2C7CC",fontSize:10,marginTop:2,textAlign:"right"},
   cartTop:{backgroundColor:"rgba(255,255,255,0.14)",borderRadius:15,paddingHorizontal:11,paddingVertical:9,flexDirection:"row",alignItems:"center",gap:8},cartTopText:{color:"#fff",fontSize:11,fontWeight:"700"},topCount:{minWidth:23,height:23,borderRadius:15,backgroundColor:ORANGE,alignItems:"center",justifyContent:"center",paddingHorizontal:5},topCountText:{color:"#fff",fontSize:11,fontWeight:"900"},
-  scroller:{flex:1},content:{paddingHorizontal:spacing.lg,paddingTop:spacing.lg,paddingBottom:spacing.xl,direction:"rtl"},
+  scroller:{flex:1},content:{paddingHorizontal:spacing.lg,paddingTop:spacing.lg,paddingBottom:spacing.xl},
   heading:{color:DARK,fontSize:23,fontWeight:"900",textAlign:"right"},sub:{color:"#737C85",fontSize:12,marginTop:6,marginBottom:16,textAlign:"right",lineHeight:20},
   searchBox:{...surfaces.card,padding:spacing.lg},searchHint:{color:"#8A929A",textAlign:"right",fontSize:13},
   hero:{backgroundColor:"rgba(21,52,75,0.92)",borderRadius:18,padding:18,marginTop:15,alignItems:"flex-end"},eyebrow:{color:ORANGE,textAlign:"right",alignSelf:"stretch",fontWeight:"800",fontSize:12},heroTitle:{color:"#fff",fontSize:19,fontWeight:"900",textAlign:"right",alignSelf:"stretch",marginTop:8},heroText:{color:"#D2D6DA",fontSize:12,lineHeight:22,textAlign:"right",alignSelf:"stretch",marginTop:8},
