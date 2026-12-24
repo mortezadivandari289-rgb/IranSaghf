@@ -50,8 +50,8 @@ export default function App() {
       <>
         <StatusBar barStyle="dark-content" backgroundColor={palette.canvas} />
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={() => { setRole(null); setScreen("catalog"); }}><AppText style={styles.topLink}>خروج از محیط آزمایشی</AppText></TouchableOpacity>
-          <AppText weight="bold" style={styles.topTitle}>ایران سقف · مشتری</AppText>
+          <TouchableOpacity onPress={() => { setRole(null); setScreen("catalog"); }}><AppText fullWidth={false} style={styles.topLink}>خروج از محیط آزمایشی</AppText></TouchableOpacity>
+          <AppText weight="bold" fullWidth={false} style={styles.topTitle}>ایران سقف · مشتری</AppText>
         </View>
         <CatalogScreen cart={cart} onCartChange={changeCart} onOpenCart={() => setScreen("cart")} />
       </>
@@ -73,8 +73,8 @@ export default function App() {
                 <AppText style={styles.meta}>کد کالا: {p.code} · تعداد: {cart[p.id]}</AppText>
               </View>
               <View style={styles.inlineActions}>
-                <TouchableOpacity onPress={() => changeCart(p.id, 1)} style={styles.qty}><AppText weight="bold">+</AppText></TouchableOpacity>
-                <TouchableOpacity onPress={() => changeCart(p.id, -1)} style={styles.qty}><AppText weight="bold">−</AppText></TouchableOpacity>
+                <TouchableOpacity onPress={() => changeCart(p.id, 1)} style={styles.qty}><AppText weight="bold" align="center">+</AppText></TouchableOpacity>
+                <TouchableOpacity onPress={() => changeCart(p.id, -1)} style={styles.qty}><AppText weight="bold" align="center">−</AppText></TouchableOpacity>
               </View>
             </View>
           ))}
@@ -120,9 +120,9 @@ export default function App() {
       <StatusBar barStyle="dark-content" backgroundColor={palette.canvas} />
       <Screen>
         <View style={styles.brand}>
-          <View style={styles.brandMark}><AppText weight="bold" style={styles.markText}>IS</AppText></View>
-          <AppText weight="bold" style={styles.brandName}>ایران سقف</AppText>
-          <AppText style={styles.brandSub}>سامانه سفارش‌گیری و ارتباط با فروشگاه</AppText>
+          <View style={styles.brandMark}><AppText weight="bold" align="center" style={styles.markText}>IS</AppText></View>
+          <AppText weight="bold" align="center" style={styles.brandName}>ایران سقف</AppText>
+          <AppText align="center" style={styles.brandSub}>سامانه سفارش‌گیری و ارتباط با فروشگاه</AppText>
         </View>
         {role === null ? (
           <>
