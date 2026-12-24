@@ -12,8 +12,9 @@ import { signOut } from "./src/services/auth";
 import SellerPanel from "./src/screens/SellerPanel";
 import { colors, spacing, surfaces } from "./src/theme";
 
-I18nManager.allowRTL(true);
-I18nManager.forceRTL(true);
+// Keep native RTL disabled: Persian layout is mirrored manually in styles.
+I18nManager.allowRTL(false);
+I18nManager.forceRTL(false);
 
 class AppErrorBoundary extends Component {
   constructor(props) { super(props); this.state = { error: null }; }
