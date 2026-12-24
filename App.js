@@ -3,7 +3,7 @@ import { useFonts } from "@expo-google-fonts/vazirmatn/useFonts";
 import { Vazirmatn_300Light, Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold } from "@expo-google-fonts/vazirmatn";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { KeyboardAvoidingView, Platform } from "react-native";
-import { I18nManager, ScrollView, StatusBar, StyleSheet, Text as NativeText, TouchableOpacity, View } from "react-native";
+import { I18nManager, ScrollView, StatusBar, StyleSheet, TouchableOpacity, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { RTLText as Text, RTLTextInput as TextInput, RTLLayoutRoot } from "./src/components/RTL";
 import AuthScreen from "./src/screens/AuthScreen";
@@ -23,9 +23,9 @@ class AppErrorBoundary extends Component {
     if (this.state.error) {
       return <View style={{ flex: 1, backgroundColor: "#EAF4FB", justifyContent: "center", padding: 24 }}>
         <View style={{ backgroundColor: "#FFFFFF", borderRadius: 18, padding: 20, borderWidth: 1, borderColor: "#D7E8F3" }}>
-          <NativeText style={{ color: "#15344B", fontSize: 18, fontWeight: "700", textAlign: "right" }}>برنامه با یک خطای داخلی روبه‌رو شد.</NativeText>
+          <Text style={{ color: "#15344B", fontSize: 18, fontWeight: "700", textAlign: "right" }}>برنامه با یک خطای داخلی روبه‌رو شد.</Text>
           <NativeText style={{ color: "#536879", fontSize: 12, lineHeight: 20, textAlign: "right", marginTop: 10 }}>برای جلوگیری از بسته‌شدن ناگهانی، این صفحه نمایش داده شده است. متن خطا برای بررسی فنی:</NativeText>
-          <NativeText selectable style={{ color: "#9B382E", fontSize: 11, lineHeight: 18, textAlign: "left", marginTop: 10 }}>{String(this.state.error?.message || "خطای نامشخص")}</NativeText>
+          <NativeText selectable style={{ color: "#9B382E", fontSize: 11, lineHeight: 18, writingDirection: "ltr", textAlign: "left", marginTop: 10 }}>{String(this.state.error?.message || "خطای نامشخص")}</NativeText>
         </View>
       </View>;
     }
