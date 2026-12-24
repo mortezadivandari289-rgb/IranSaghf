@@ -12,8 +12,8 @@ import { signOut } from "./src/services/auth";
 import SellerPanel from "./src/screens/SellerPanel";
 import { colors, spacing, surfaces } from "./src/theme";
 
-I18nManager.allowRTL(true);
-I18nManager.forceRTL(true);
+I18nManager.allowRTL(false);
+I18nManager.forceRTL(false);
 
 class AppErrorBoundary extends Component {
   constructor(props) { super(props); this.state = { error: null }; }
@@ -228,6 +228,7 @@ function MainApp() {
 
   if (!role) return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
     <StatusBar barStyle="dark-content" backgroundColor="#EAF4FB" translucent={false}/>
+    <NativeText style={{textAlign:"center",color:"#B00020",fontSize:14,padding:6}}>{"RTL-TEST-2 | isRTL: "+String(I18nManager.isRTL)}</NativeText>
     <WelcomeScreen
       onCustomerPress={()=>{setRole("customer-auth");setActive("home");}}
       onSellerPress={()=>{setRole("seller-auth");setActive("seller");}}
