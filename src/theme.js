@@ -4,6 +4,7 @@
 import { I18nManager, Platform } from "react-native";
 
 I18nManager.allowRTL(true);
+I18nManager.forceRTL(true);
 
 export const IS_RTL = I18nManager.isRTL;
 export const ROW = IS_RTL ? "row" : "row-reverse";
