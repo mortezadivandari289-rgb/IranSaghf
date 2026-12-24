@@ -60,9 +60,9 @@ export const surfaces = StyleSheet.create({
     backgroundColor: colors.surface, paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
   },
   chipSelected: { backgroundColor: colors.navy, borderColor: colors.navy },
-  rowRtl: { flexDirection: "row", alignItems: "center" },
+  rowRtl: { direction: "rtl", flexDirection: "row", alignItems: "center" },
   bottomNav: {
-    flexDirection: "row", backgroundColor: colors.surface,
+    direction: "rtl", flexDirection: "row", backgroundColor: colors.surface,
     borderTopWidth: 1, borderTopColor: colors.border, minHeight: 66,
     paddingHorizontal: spacing.sm, paddingVertical: spacing.sm,
   },
@@ -73,7 +73,7 @@ export const surfaces = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 }, elevation: 2,
   },
   roleCard: {
-    flexDirection: "row", alignItems: "center",
+    direction: "rtl", flexDirection: "row", alignItems: "center",
     backgroundColor: colors.surface, borderRadius: radius.xl,
     borderWidth: 1, borderColor: colors.border, padding: spacing.lg,
     shadowColor: colors.navy, shadowOpacity: 0.06, shadowRadius: 12,
