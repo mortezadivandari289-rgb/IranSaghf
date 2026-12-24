@@ -1,6 +1,7 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
+// Keep role selection labels and visual order aligned for Persian RTL reading.
 const BLUE = "#0867CF";
 const NAVY = "#102F68";
 const SKY = "#75BDF2";
