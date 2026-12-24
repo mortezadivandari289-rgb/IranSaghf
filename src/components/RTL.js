@@ -1,5 +1,5 @@
 import React from "react";
-import { Text as NativeText, TextInput as NativeTextInput, StyleSheet } from "react-native";
+import { Text as NativeText, TextInput as NativeTextInput, StyleSheet, View } from "react-native";
 
 function fontFamilyForWeight(weight) {
   const value = Number(weight || 400);
@@ -25,3 +25,12 @@ export function RTLTextInput({ style, ...props }) {
     style
   ]} />;
 }
+
+
+// The single layout-direction boundary for the entire app. Keep native RTL disabled;
+// Yoga receives RTL here, while text components independently control text direction.
+export function RTLLayoutRoot({ children }) {
+  return <View style={styles.layoutRoot}>{children}</View>;
+}
+
+const styles = StyleSheet.create({ layoutRoot: { flex: 1, direction: "rtl" } });
