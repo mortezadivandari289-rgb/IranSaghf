@@ -81,7 +81,7 @@ const s = StyleSheet.create({
   title:{fontSize:17,fontWeight:"900",color:DARK,textAlign:"right"},
   note:{fontSize:10,color:"#78828B",textAlign:"right",lineHeight:18,marginTop:7},
   label:{fontSize:11,color:DARK,fontWeight:"800",textAlign:"right",marginTop:16,marginBottom:7},
-  choice:{minHeight:46,borderWidth:1,borderColor:"rgba(255,255,255,0.96)",backgroundColor:"rgba(235,246,252,0.64)",borderRadius:14,paddingHorizontal:12,marginTop:7,flexDirection:"row",alignItems:"center",justifyContent:"space-between",direction:"rtl"},
+  choice:{minHeight:46,borderWidth:1,borderColor:"rgba(255,255,255,0.96)",backgroundColor:"rgba(235,246,252,0.64)",borderRadius:14,paddingHorizontal:12,marginTop:7,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
   choiceOn:{borderColor:ORANGE,backgroundColor:"rgba(226,243,253,0.96)"},
   choiceText:{fontSize:11,color:"#59636D",textAlign:"right"},
   choiceTextOn:{color:DARK,fontWeight:"900"},
