@@ -9,8 +9,11 @@
     "android": {
       "package": "com.iransaghf.app",
       "versionCode": 1,
-      "supportsRTL": true,
+      "supportsRTL": false,
       "softwareKeyboardLayoutMode": "resize"
-    }
+    },
+    "plugins": [
+      "./plugins/with-disable-rtl"
+    ]
   }
 }

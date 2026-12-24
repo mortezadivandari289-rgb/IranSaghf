@@ -53,6 +53,7 @@ export default function WelcomeScreen({onCustomerPress,onSellerPress}) {
   const windowWidth = Dimensions.get("window").width;
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <PersianText style={styles.rtlFixBanner}>RTL-FIX-3 | isRTL: {String(I18nManager.isRTL)}</PersianText>
       <View style={styles.topGlow}/>
       <RoofLogo/>
       <View style={styles.hero}>
@@ -78,7 +79,7 @@ export default function WelcomeScreen({onCustomerPress,onSellerPress}) {
           <PersianText style={styles.diagnosticButtonText}>بررسی وضعیت راست‌چین</PersianText>
         </TouchableOpacity>
         {showRTLDiagnostics ? <View style={styles.diagnosticPanel}>
-          <PersianText style={styles.diagnosticTitle}>RTL-TEST-2 | گزارش وضعیت گوشی</PersianText>
+          <PersianText style={styles.diagnosticTitle}>RTL-FIX-3 | گزارش وضعیت گوشی</PersianText>
           <PersianText style={styles.diagnosticLine}>وضعیت RTL سیستم: {String(I18nManager.isRTL)}</PersianText>
           <PersianText style={styles.diagnosticLine}>پلتفرم: {Platform.OS}</PersianText>
           <PersianText style={styles.diagnosticLine}>عرض صفحه: {Math.round(windowWidth)} پیکسل</PersianText>
@@ -94,6 +95,7 @@ export default function WelcomeScreen({onCustomerPress,onSellerPress}) {
 
 const styles=StyleSheet.create({
   screen:{flex:1,backgroundColor:"#F5F9FF",direction:"rtl"},
+  rtlFixBanner:{alignSelf:"stretch",marginTop:4,marginBottom:8,paddingVertical:7,textAlign:"center",color:"#C62828",fontSize:13,fontWeight:"900",backgroundColor:"#FFF1F0",borderRadius:8},
   content:{minHeight:"100%",width:"100%",paddingHorizontal:22,paddingTop:18,paddingBottom:16,alignItems:"stretch",overflow:"hidden",direction:"rtl"},
   topGlow:{position:"absolute",top:-110,start:-80,width:290,height:290,borderRadius:150,backgroundColor:"#E1F0FF"},
   logoWrap:{alignItems:"center",paddingTop:8,paddingBottom:18},
