@@ -5,25 +5,12 @@ import {
   ScrollView,
   Platform,
   StyleSheet,
-  Text as NativeText,
-  TextInput as NativeTextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { bootstrapAdmin, getAdminBootstrapStatus, getCurrentSession, registerWithPhone, signInWithPhone, signOut } from "../services/auth";
 import { colors, spacing, surfaces } from "../theme";
-
-function fontFamilyForWeight(weight) {
-  const value = Number(weight || 400);
-  return value >= 700 ? "Vazirmatn_700Bold" : value >= 500 ? "Vazirmatn_500Medium" : value <= 300 ? "Vazirmatn_300Light" : "Vazirmatn_400Regular";
-}
-function Text({ style, ...props }) {
-  const flat = StyleSheet.flatten(style) || {};
-  return <NativeText {...props} style={[style, { fontFamily: fontFamilyForWeight(flat.fontWeight), fontSize: Math.max(Number(flat.fontSize || 14), 12), textAlign: "right", writingDirection: "rtl" }]} />;
-}
-function TextInput({ style, ...props }) {
-  return <NativeTextInput {...props} style={[style, { fontFamily: "Vazirmatn_400Regular", textAlign: "right", writingDirection: "rtl" }]} />;
-}
+import { RTLText as Text, RTLTextInput as TextInput } from "../components/RTL";
 
 const ORANGE = colors.primary;
 const DARK = colors.navy;
