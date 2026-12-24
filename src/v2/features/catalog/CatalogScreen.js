@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
 import PRODUCTS, { CATEGORIES } from "../../../data/products";
-import AppText from "../components/AppText";
-import Screen from "../components/Screen";
-import { palette, radii, spacing } from "../theme";
+import AppText from "../../components/AppText";
+import Screen from "../../components/Screen";
+import { palette, radii, spacing } from "../../theme";
 
 function Action({ title, onPress, muted = false }) {
   return (
