@@ -1,8 +1,10 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { ActivityIndicator, StatusBar, StyleSheet, TouchableOpacity, View } from "react-native";
 import { useFonts, Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold } from "@expo-google-fonts/vazirmatn";
 import Screen from "./components/Screen";
 import AppText from "./components/AppText";
+import CatalogScreen from "./features/catalog/CatalogScreen";
+import PRODUCTS from "../data/products";
 import { palette, radii, spacing } from "./theme";
 
 function Choice({ title, description, onPress }) {
@@ -15,21 +17,102 @@ function Choice({ title, description, onPress }) {
   );
 }
 
-export default function App() {
-  const [fontsLoaded] = useFonts({
-    Vazirmatn_400Regular,
-    Vazirmatn_500Medium,
-    Vazirmatn_700Bold,
-  });
-  const [role, setRole] = React.useState(null);
+function Header({ title, onBack }) {
+  return (
+    <View style={styles.pageHeader}>
+      <TouchableOpacity onPress={onBack} style={styles.backSmall}><AppText weight="medium" style={styles.backText}>بازگشت</AppText></TouchableOpacity>
+      <AppText weight="bold" style={styles.heading}>{title}</AppText>
+    </View>
+  );
+}
 
-  useEffect(() => {
-    // All layout direction is configured at the native app entry point.
-    // Individual components must not reverse rows a second time.
+export default function App() {
+  const [fontsLoaded] = useFonts({ Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold });
+  const [role, setRole] = React.useState(null);
+  const [cart, setCart] = React.useState({});
+  const [screen, setScreen] = React.useState("catalog");
+  const [localRequests, setLocalRequests] = React.useState([]);
+
+  const changeCart = React.useCallback((id, delta) => {
+    setCart((old) => {
+      const next = { ...old };
+      const amount = (next[id] || 0) + delta;
+      if (amount <= 0) delete next[id];
+      else next[id] = amount;
+      return next;
+    });
   }, []);
 
-  if (!fontsLoaded) {
-    return <View style={styles.loading}><ActivityIndicator size="large" color={palette.primary} /></View>;
+  if (!fontsLoaded) return <View style={styles.loading}><ActivityIndicator size="large" color={palette.primary} /></View>;
+
+  if (role === "customer" && screen === "catalog") {
+    return (
+      <>
+        <StatusBar barStyle="dark-content" backgroundColor={palette.canvas} />
+        <View style={styles.topBar}>
+          <TouchableOpacity onPress={() => { setRole(null); setScreen("catalog"); }}><AppText style={styles.topLink}>خروج از محیط آزمایشی</AppText></TouchableOpacity>
+          <AppText weight="bold" style={styles.topTitle}>ایران سقف · مشتری</AppText>
+        </View>
+        <CatalogScreen cart={cart} onCartChange={changeCart} onOpenCart={() => setScreen("cart")} />
+      </>
+    );
+  }
+
+  if (role === "customer" && screen === "cart") {
+    const selected = PRODUCTS.filter((p) => cart[p.id] > 0);
+    const total = Object.values(cart).reduce((sum, value) => sum + value, 0);
+    return (
+      <>
+        <StatusBar barStyle="dark-content" backgroundColor={palette.canvas} />
+        <Screen>
+          <Header title="سبد سفارش" onBack={() => setScreen("catalog")} />
+          {selected.length === 0 ? <AppText style={styles.description}>سبد سفارش خالی است.</AppText> : selected.map((p) => (
+            <View key={p.id} style={styles.cartItem}>
+              <View style={styles.cartInfo}>
+                <AppText weight="bold">{p.name}</AppText>
+                <AppText style={styles.meta}>کد کالا: {p.code} · تعداد: {cart[p.id]}</AppText>
+              </View>
+              <View style={styles.inlineActions}>
+                <TouchableOpacity onPress={() => changeCart(p.id, 1)} style={styles.qty}><AppText weight="bold">+</AppText></TouchableOpacity>
+                <TouchableOpacity onPress={() => changeCart(p.id, -1)} style={styles.qty}><AppText weight="bold">−</AppText></TouchableOpacity>
+              </View>
+            </View>
+          ))}
+          <View style={styles.submitPanel}>
+            <AppText weight="bold">{total} عدد از {selected.length} قلم کالا</AppText>
+            <AppText style={styles.meta}>این مرحله فقط پیش‌نویس محلی است؛ هنوز به فروشگاه ارسال نمی‌شود.</AppText>
+            <TouchableOpacity disabled={!total} onPress={() => {
+              const request = { id: "DRAFT-" + Date.now(), items: selected.map((p) => ({ id: p.id, name: p.name, code: p.code, quantity: cart[p.id] })) };
+              setLocalRequests((old) => [request, ...old]);
+              setCart({});
+              setScreen("requests");
+            }} style={[styles.primary, !total && styles.disabled]}>
+              <AppText weight="bold" style={styles.primaryText}>ثبت پیش‌نویس سفارش</AppText>
+            </TouchableOpacity>
+          </View>
+        </Screen>
+      </>
+    );
+  }
+
+  if (role === "customer" && screen === "requests") {
+    return (
+      <>
+        <StatusBar barStyle="dark-content" backgroundColor={palette.canvas} />
+        <Screen>
+          <Header title="پیش‌نویس‌های سفارش" onBack={() => setScreen("catalog")} />
+          {localRequests.length === 0 ? <AppText style={styles.description}>هنوز پیش‌نویسی ثبت نشده است.</AppText> : localRequests.map((request) => (
+            <View key={request.id} style={styles.cartItem}>
+              <View style={styles.cartInfo}>
+                <AppText weight="bold">پیش‌نویس {request.id.slice(-6)}</AppText>
+                <AppText style={styles.meta}>{request.items.length} قلم کالا · ذخیره‌شده فقط در همین اجرا</AppText>
+                {request.items.map((item) => <AppText key={item.id} style={styles.meta}>{item.name} — {item.quantity}</AppText>)}
+              </View>
+            </View>
+          ))}
+        </Screen>
+      </>
+    );
   }
 
   return (
@@ -41,24 +124,21 @@ export default function App() {
           <AppText weight="bold" style={styles.brandName}>ایران سقف</AppText>
           <AppText style={styles.brandSub}>سامانه سفارش‌گیری و ارتباط با فروشگاه</AppText>
         </View>
-
         {role === null ? (
           <>
             <AppText weight="bold" style={styles.heading}>به ایران سقف خوش آمدید</AppText>
             <AppText style={styles.description}>برای ادامه، محیط موردنظر را انتخاب کنید.</AppText>
-            <Choice title="پنل مشتری" description="مشاهده کالاها، ثبت سفارش و پیگیری پیشنهاد قیمت" onPress={() => setRole("customer")} />
-            <Choice title="پنل فروشنده" description="مدیریت درخواست‌ها، قیمت‌گذاری و کارتابل فروشگاه" onPress={() => setRole("seller")} />
+            <Choice title="پنل مشتری" description="مشاهده کالاها، جست‌وجو و ساخت پیش‌نویس سفارش" onPress={() => { setRole("customer"); setScreen("catalog"); }} />
+            <Choice title="پنل فروشنده" description="پنل مستقل فروشنده در مرحله بعد ساخته می‌شود." onPress={() => setRole("seller")} />
           </>
         ) : (
           <View style={styles.notice}>
-            <AppText weight="bold" style={styles.heading}>{role === "customer" ? "پنل مشتری" : "پنل فروشنده"}</AppText>
-            <AppText style={styles.description}>پایه نسخه جدید ساخته شده است. امکانات این پنل در مرحله‌های بعدی به‌صورت مستقل پیاده‌سازی و آزمون می‌شوند.</AppText>
-            <TouchableOpacity accessibilityRole="button" onPress={() => setRole(null)} style={styles.back}>
-              <AppText weight="medium" style={styles.backText}>بازگشت به انتخاب پنل</AppText>
-            </TouchableOpacity>
+            <AppText weight="bold" style={styles.heading}>پنل فروشنده</AppText>
+            <AppText style={styles.description}>این بخش هنوز پیاده‌سازی نشده و ورود واقعی فروشنده در این نسخه فعال نیست.</AppText>
+            <TouchableOpacity accessibilityRole="button" onPress={() => setRole(null)} style={styles.back}><AppText weight="medium" style={styles.backText}>بازگشت</AppText></TouchableOpacity>
           </View>
         )}
-        <AppText style={styles.footer}>نسخه بازنویسی‌شده · مرحله پایه رابط</AppText>
+        <AppText style={styles.footer}>بازنویسی مستقل نسخه ۲ · مرحله کاتالوگ</AppText>
       </Screen>
     </>
   );
@@ -80,4 +160,18 @@ const styles = StyleSheet.create({
   back: { backgroundColor: palette.primary, borderRadius: radii.md, padding: spacing.md, alignItems: "center" },
   backText: { color: "#FFFFFF" },
   footer: { color: palette.muted, textAlign: "center", fontSize: 11, marginTop: spacing.xl },
+  topBar: { backgroundColor: palette.surface, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, borderColor: palette.border, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  topTitle: { color: palette.navy },
+  topLink: { color: palette.primary, fontSize: 11 },
+  pageHeader: { gap: spacing.md, alignItems: "flex-start" },
+  backSmall: { paddingVertical: spacing.xs },
+  cartItem: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: radii.md, padding: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  cartInfo: { flex: 1, gap: 5 },
+  meta: { color: palette.muted, fontSize: 11, lineHeight: 18 },
+  inlineActions: { flexDirection: "row", gap: spacing.xs },
+  qty: { minWidth: 34, height: 34, borderRadius: radii.sm, backgroundColor: palette.sky + "22", alignItems: "center", justifyContent: "center" },
+  submitPanel: { padding: spacing.md, borderRadius: radii.md, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, gap: spacing.sm },
+  primary: { backgroundColor: palette.primary, borderRadius: radii.md, minHeight: 46, justifyContent: "center", alignItems: "center" },
+  disabled: { opacity: 0.4 },
+  primaryText: { color: "#FFFFFF" },
 });
