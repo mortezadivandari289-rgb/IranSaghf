@@ -107,8 +107,6 @@ const styles=StyleSheet.create({
   roofRight:{position:"absolute",top:15,right:8,width:62,height:18,backgroundColor:BLUE,transform:[{rotate:"29deg"}],borderRadius:3},
   roofShadow:{position:"absolute",top:34,width:80,height:5,backgroundColor:"#8D9AA8",borderRadius:4},
   windows:{width:26,height:24,flexDirection:"row",flexWrap:"wrap",gap:3,justifyContent:"center",marginTop:-9},
-  windows:{width:26,height:24,flexDirection:"row",flexWrap:"wrap",gap:3,justifyContent:"center",marginTop:-9},
-  windows:{width:26,height:24,flexDirection:"row",flexWrap:"wrap",gap:3,justifyContent:"center",marginTop:-9},
   brand:{fontSize:34,color:NAVY,marginTop:5},
   tagline:{fontSize:13,color:"#233D68",marginTop:3},
   hero:{height:250,borderRadius:28,overflow:"hidden",borderWidth:1,borderColor:"#DCEBFA",backgroundColor:"#E8F4FF",elevation:3,shadowColor:"#2C5D91",shadowOpacity:0.13,shadowRadius:13,shadowOffset:{width:0,height:5}},
@@ -162,7 +160,5 @@ const styles=StyleSheet.create({
   footerLine:{height:3,width:120,backgroundColor:BLUE,marginTop:7,transform:[{rotate:"-5deg"}]},
   skyline:{position:"absolute",right:0,bottom:0,left:"39%",height:94,flexDirection:"row-reverse",alignItems:"flex-end",justifyContent:"space-around",opacity:0.75},
   building:{borderWidth:1,borderColor:"#6FAFE8",backgroundColor:"#D9ECFF",justifyContent:"flex-start",alignItems:"center",paddingTop:5},
-  buildingWindows:{width:"70%",height:"85%",flexDirection:"row",flexWrap:"wrap",justifyContent:"space-around",gap:3},
-  buildingWindows:{width:"70%",height:"85%",flexDirection:"row",flexWrap:"wrap",justifyContent:"space-around",gap:3},
   bottomWave:{position:"absolute",bottom:-36,left:-30,right:-30,height:55,borderRadius:80,backgroundColor:"#0867CF",opacity:0.95}
 });
