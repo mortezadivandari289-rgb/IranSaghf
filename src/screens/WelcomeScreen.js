@@ -102,7 +102,7 @@ const styles=StyleSheet.create({
   roofLeft:{position:"absolute",top:15,left:8,width:62,height:18,backgroundColor:BLUE,transform:[{rotate:"-29deg"}],borderRadius:3},
   roofRight:{position:"absolute",top:15,right:8,width:62,height:18,backgroundColor:BLUE,transform:[{rotate:"29deg"}],borderRadius:3},
   roofShadow:{position:"absolute",top:34,width:80,height:5,backgroundColor:"#8D9AA8",borderRadius:4},
-  windows:{width:26,height:24,flexDirection:"row",flexWrap:"wrap",gap:3,justifyContent:"center",marginTop:-9},
+  windows:{width:26,height:24,direction: "rtl", flexDirection: "row",flexWrap:"wrap",gap:3,justifyContent:"center",marginTop:-9},
   brand:{fontSize:34,color:NAVY,marginTop:5},
   tagline:{fontSize:13,color:"#233D68",marginTop:3},
   hero:{height:260,borderRadius:28,overflow:"hidden",borderWidth:1,borderColor:"#DCEBFA",backgroundColor:"#E8F4FF",elevation:3,shadowColor:"#2C5D91",shadowOpacity:0.13,shadowRadius:13,shadowOffset:{width:0,height:5}},
@@ -121,7 +121,7 @@ const styles=StyleSheet.create({
   welcomeTitle:{width:"100%",fontSize:24,color:NAVY,textAlign:"right",writingDirection:"rtl",alignSelf:"stretch"},
   welcomeSubtitle:{width:"100%",fontSize:16,color:"#233D68",marginTop:6,textAlign:"right",writingDirection:"rtl",alignSelf:"stretch"},
   buttons:{gap:14},
-  roleButton:{minHeight:78,borderRadius:28,backgroundColor:BLUE,flexDirection:"row",alignItems:"center",paddingHorizontal:14,borderWidth:1,borderColor:"#2585EA",shadowColor:BLUE,shadowOpacity:0.22,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:4},
+  roleButton:{minHeight:78,borderRadius:28,backgroundColor:BLUE,direction: "rtl", flexDirection: "row",alignItems:"center",paddingHorizontal:14,borderWidth:1,borderColor:"#2585EA",shadowColor:BLUE,shadowOpacity:0.22,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:4},
   sellerButton:{backgroundColor:"#FFFFFF",borderWidth:2,borderColor:"#9CCBFA",shadowOpacity:0.07},
   roleIcon:{width:54,height:54,borderRadius:27,backgroundColor:"rgba(255,255,255,0.16)",alignItems:"center",justifyContent:"center"},
   sellerIcon:{backgroundColor:"#E7F2FF"},
@@ -142,8 +142,8 @@ const styles=StyleSheet.create({
   footerTextWrap:{position:"absolute",start:0,top:17,zIndex:2,alignItems:"flex-start"},
   footerText:{fontSize:17,color:NAVY,textAlign:"right",writingDirection:"rtl"},
   footerLine:{height:3,width:120,backgroundColor:BLUE,marginTop:7,transform:[{rotate:"-5deg"}]},
-  skyline:{position:"absolute",start:0,bottom:0,end:"39%",height:94,flexDirection:"row",alignItems:"flex-end",justifyContent:"space-around",opacity:0.75},
+  skyline:{position:"absolute",start:0,bottom:0,end:"39%",height:94,direction: "rtl", flexDirection: "row",alignItems:"flex-end",justifyContent:"space-around",opacity:0.75},
   building:{borderWidth:1,borderColor:"#6FAFE8",backgroundColor:"#D9ECFF",justifyContent:"flex-start",alignItems:"center",paddingTop:5},
-  buildingWindows:{width:"70%",height:"85%",flexDirection:"row",flexWrap:"wrap",justifyContent:"space-around",gap:3},
+  buildingWindows:{width:"70%",height:"85%",direction: "rtl", flexDirection: "row",flexWrap:"wrap",justifyContent:"space-around",gap:3},
   bottomWave:{position:"absolute",bottom:-36,left:-30,right:-30,height:55,borderRadius:80,backgroundColor:"#0867CF",opacity:0.95}
 });
