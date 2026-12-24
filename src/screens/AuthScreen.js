@@ -154,7 +154,7 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
 }
 
 const styles = StyleSheet.create({
-  screen:{width:"100%",flex:1,direction:"rtl"},
+  screen:{width:"100%",flex:1},
   scrollContent:{flexGrow:1,justifyContent:"center",paddingBottom:20},
   brandPanel:{backgroundColor:"#102D43",borderRadius:24,padding:22,alignItems:"flex-end",marginBottom:14,shadowColor:"#102D43",shadowOpacity:0.16,shadowRadius:16,elevation:5},
   brandEyebrow:{color:"#70C2E8",fontSize:10,fontWeight:"900",letterSpacing:1.4},
