@@ -94,9 +94,9 @@ export default function WelcomeScreen({onCustomerPress,onSellerPress}) {
 }
 
 const styles=StyleSheet.create({
-  screen:{flex:1,backgroundColor:"#F5F9FF",direction:"rtl"},
+  screen:{flex:1,backgroundColor:"#F5F9FF"},
   rtlFixBanner:{alignSelf:"stretch",marginTop:4,marginBottom:8,paddingVertical:7,textAlign:"center",color:"#C62828",fontSize:13,fontWeight:"900",backgroundColor:"#FFF1F0",borderRadius:8},
-  content:{minHeight:"100%",width:"100%",paddingHorizontal:22,paddingTop:18,paddingBottom:16,alignItems:"stretch",overflow:"hidden",direction:"rtl"},
+  content:{minHeight:"100%",width:"100%",paddingHorizontal:22,paddingTop:18,paddingBottom:16,alignItems:"stretch",overflow:"hidden"},
   topGlow:{position:"absolute",top:-110,start:-80,width:290,height:290,borderRadius:150,backgroundColor:"#E1F0FF"},
   logoWrap:{alignItems:"center",paddingTop:8,paddingBottom:18},
   roof:{width:118,height:57,position:"relative",alignItems:"center",justifyContent:"center"},
@@ -108,11 +108,11 @@ const styles=StyleSheet.create({
   tagline:{fontSize:13,color:"#233D68",marginTop:3},
   hero:{height:260,borderRadius:28,overflow:"hidden",borderWidth:1,borderColor:"#DCEBFA",backgroundColor:"#E8F4FF",elevation:3,shadowColor:"#2C5D91",shadowOpacity:0.13,shadowRadius:13,shadowOffset:{width:0,height:5}},
   heroImage:{width:"100%",height:"100%"},
-  welcomeCopy:{width:"100%",alignItems:"stretch",paddingTop:22,paddingBottom:17,direction:"rtl"},
+  welcomeCopy:{width:"100%",alignItems:"stretch",paddingTop:22,paddingBottom:17},
   welcomeTitle:{width:"100%",fontSize:24,color:NAVY,textAlign:"right",writingDirection:"rtl",alignSelf:"stretch"},
   welcomeSubtitle:{width:"100%",fontSize:16,color:"#233D68",marginTop:6,textAlign:"right",writingDirection:"rtl",alignSelf:"stretch"},
   buttons:{gap:14},
-  roleButton:{minHeight:78,borderRadius:28,backgroundColor:BLUE,flexDirection:"row",direction:"rtl",alignItems:"center",paddingHorizontal:14,borderWidth:1,borderColor:"#2585EA",shadowColor:BLUE,shadowOpacity:0.22,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:4},
+  roleButton:{minHeight:78,borderRadius:28,backgroundColor:BLUE,flexDirection:"row",alignItems:"center",paddingHorizontal:14,borderWidth:1,borderColor:"#2585EA",shadowColor:BLUE,shadowOpacity:0.22,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:4},
   sellerButton:{backgroundColor:"#FFFFFF",borderWidth:2,borderColor:"#9CCBFA",shadowOpacity:0.07},
   roleIcon:{width:54,height:54,borderRadius:27,backgroundColor:"rgba(255,255,255,0.16)",alignItems:"center",justifyContent:"center"},
   sellerIcon:{backgroundColor:"#E7F2FF"},
@@ -130,7 +130,7 @@ const styles=StyleSheet.create({
   arrow:{fontSize:38,color:"#FFFFFF",lineHeight:42,marginTop:-5},
   sellerArrow:{color:BLUE},
   footer:{height:100,marginTop:20,justifyContent:"center",overflow:"hidden"},
-  footerTextWrap:{position:"absolute",start:0,top:17,zIndex:2,alignItems:"flex-start",direction:"rtl"},
+  footerTextWrap:{position:"absolute",start:0,top:17,zIndex:2,alignItems:"flex-start"},
   footerText:{fontSize:17,color:NAVY,textAlign:"right",writingDirection:"rtl"},
   footerLine:{height:3,width:120,backgroundColor:BLUE,marginTop:7,transform:[{rotate:"-5deg"}]},
   skyline:{position:"absolute",start:0,bottom:0,end:"39%",height:94,flexDirection:"row",alignItems:"flex-end",justifyContent:"space-around",opacity:0.75},
@@ -142,7 +142,7 @@ const styles=StyleSheet.create({
   diagnosticPanel:{marginTop:10,padding:14,borderRadius:16,backgroundColor:"#FFFFFF",borderWidth:1,borderColor:"#9CCBFA",gap:6},
   diagnosticTitle:{fontSize:15,color:NAVY,marginBottom:4},
   diagnosticLine:{fontSize:12,color:"#233D68"},
-  diagnosticSample:{marginTop:6,padding:12,borderRadius:10,backgroundColor:"#EAF4FB",alignItems:"stretch",direction:"rtl"},
+  diagnosticSample:{marginTop:6,padding:12,borderRadius:10,backgroundColor:"#EAF4FB",alignItems:"stretch"},
   diagnosticSampleText:{fontSize:14,color:NAVY,textAlign:"right",writingDirection:"rtl"},
   diagnosticHint:{fontSize:11,color:"#536879",lineHeight:19,marginTop:5},
   bottomWave:{position:"absolute",bottom:-36,left:-30,right:-30,height:55,borderRadius:80,backgroundColor:"#0867CF",opacity:0.95}
