@@ -2,10 +2,19 @@ import React, { useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import BackendSettings from "./BackendSettings";
 import { createAdminAccount, transferAdminOwnership } from "../services/auth";
-import { ScrollView, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
+import { I18nManager, ScrollView, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
 
-function Text({ style, ...props }) { return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />; }
-function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />; }
+const IS_RTL = I18nManager.isRTL;
+const ROW = IS_RTL ? "row" : "row-reverse";
+const ALIGN_END = IS_RTL ? "flex-start" : "flex-end";
+const ALIGN_START = IS_RTL ? "flex-end" : "flex-start";
+
+function Text({ style, ...props }) {
+  return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />;
+}
+function TextInput({ style, ...props }) {
+  return <NativeTextInput {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />;
+}
 
 const ORANGE = "#F07824";
 const DARK = "#20252B";
@@ -80,7 +89,7 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
 
   return <View style={s.wrap}>
     <View style={s.top}>
-      <View style={{flex:1}}>
+      <View style={{flex:1,alignItems:ALIGN_END}}>
         <Text style={s.kicker}>فضای مدیریت فروشگاه</Text>
         <Text style={s.title}>پنل فروشنده</Text>
       </View>
@@ -217,12 +226,66 @@ export default function SellerPanel({ orders, notifications=[], products=[], onU
 }
 
 const s=StyleSheet.create({
- wrap:{paddingBottom:18,direction:"rtl"},moduleGrid:{flexDirection:"row-reverse",flexWrap:"wrap",gap:9},moduleCard:{width:"48%",minHeight:142,backgroundColor:"#fff",borderRadius:13,borderWidth:1,borderColor:"#E7E9EB",padding:12,alignItems:"flex-end"},moduleCardOn:{borderColor:ORANGE,backgroundColor:"#FFF8F3"},moduleSymbol:{fontSize:23,color:ORANGE},moduleTitle:{fontSize:13,color:DARK,fontWeight:"900",textAlign:"right",marginTop:8},moduleDesc:{fontSize:9,color:"#78828B",textAlign:"right",lineHeight:16,marginTop:4},moduleCount:{fontSize:10,color:ORANGE,fontWeight:"800",marginTop:7},moduleBack:{alignSelf:"flex-end",paddingVertical:10},moduleBackText:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right"},groupChoices:{flexDirection:"row-reverse",flexWrap:"wrap",gap:6,marginTop:6},groupChoice:{paddingHorizontal:10,paddingVertical:8,borderRadius:9,borderWidth:1,borderColor:"#E0E4E7",backgroundColor:"#FAFBFC"},groupChoiceOn:{backgroundColor:DARK,borderColor:DARK},groupChoiceText:{fontSize:10,color:"#59636D"},groupChoiceTextOn:{color:"#fff",fontWeight:"800"},top:{flexDirection:"row-reverse",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:12},kicker:{fontSize:10,color:ORANGE,textAlign:"right",fontWeight:"800"},title:{fontSize:22,color:DARK,fontWeight:"900",textAlign:"right",marginTop:3},
- demo:{backgroundColor:"#FFF1E7",borderRadius:11,padding:11,marginBottom:14},demoText:{color:"#8B4A1D",fontSize:10,lineHeight:18,textAlign:"right"},
- action:{minHeight:43,backgroundColor:ORANGE,borderRadius:10,alignItems:"center",justifyContent:"center",paddingHorizontal:12,marginTop:8},actionText:{color:"#fff",fontWeight:"800",fontSize:11},secondary:{backgroundColor:"#EEF0F2"},secondaryText:{color:DARK},disabled:{opacity:.5},
- stats:{flexDirection:"row-reverse",gap:8},stat:{flex:1,backgroundColor:"#fff",borderRadius:12,paddingVertical:13,alignItems:"center",borderWidth:1,borderColor:"#E7E9EB"},statNumber:{fontSize:21,color:ORANGE,fontWeight:"900"},statLabel:{fontSize:9,color:"#68717A",marginTop:4},
- section:{fontSize:14,color:DARK,fontWeight:"900",textAlign:"right",marginTop:20,marginBottom:9},order:{backgroundColor:"#fff",borderRadius:13,borderWidth:1,borderColor:"#E7E9EB",padding:13,marginBottom:9},orderHead:{flexDirection:"row-reverse",justifyContent:"space-between"},orderId:{fontSize:12,color:DARK,fontWeight:"900"},date:{fontSize:10,color:"#89919A"},status:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:8},muted:{fontSize:10,color:"#78828B",textAlign:"right",marginTop:5,lineHeight:17},open:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:10},
- empty:{backgroundColor:"#fff",borderRadius:13,padding:18,alignItems:"center"},emptyTitle:{fontSize:13,color:DARK,fontWeight:"800"},
- inventoryFilters:{flexDirection:"row-reverse",gap:7,marginTop:10,marginBottom:10,flexWrap:"wrap"},inventoryFilter:{paddingHorizontal:12,paddingVertical:8,borderRadius:18,backgroundColor:"#fff",borderWidth:1,borderColor:"#E2E5E8"},inventoryFilterOn:{backgroundColor:DARK,borderColor:DARK},inventoryFilterText:{fontSize:10,color:"#68717A"},inventoryFilterTextOn:{color:"#fff",fontWeight:"800"},inventoryRow:{backgroundColor:"#fff",borderRadius:12,borderWidth:1,borderColor:"#E7E9EB",padding:12,marginTop:8},inventoryHead:{alignItems:"flex-end"},inventoryName:{fontSize:12,color:DARK,fontWeight:"900",textAlign:"right"},inventoryCode:{fontSize:9,color:"#89919A",marginTop:3},inventoryValue:{fontSize:10,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:8},inventoryEdit:{flexDirection:"row-reverse",alignItems:"center",gap:8,marginTop:8},inventorySave:{minHeight:42,backgroundColor:ORANGE,borderRadius:9,paddingHorizontal:11,alignItems:"center",justifyContent:"center"},inventorySaveText:{color:"#fff",fontSize:10,fontWeight:"800"},
- detail:{backgroundColor:"#fff",borderRadius:14,padding:14,borderWidth:1,borderColor:"#E7E9EB"},back:{color:ORANGE,textAlign:"right",fontSize:11,fontWeight:"800"},detailTitle:{fontSize:17,color:DARK,fontWeight:"900",textAlign:"right",marginTop:14},item:{borderTopWidth:1,borderTopColor:"#F0F1F2",paddingTop:12,marginTop:12},itemName:{fontSize:12,color:DARK,fontWeight:"800",textAlign:"right",marginBottom:8},fieldLabel:{fontSize:10,color:"#59636D",textAlign:"right",marginTop:8,marginBottom:5},input:{height:44,borderWidth:1,borderColor:"#E2E5E8",borderRadius:10,paddingHorizontal:10,color:DARK,textAlign:"right",writingDirection:"rtl",backgroundColor:"#FAFAFA"},help:{fontSize:10,color:"#7B858E",textAlign:"right",lineHeight:18,marginTop:9},total:{backgroundColor:"#FFF1E7",borderRadius:12,padding:12,marginTop:12},totalText:{fontSize:13,color:DARK,fontWeight:"900",textAlign:"right"}
+ wrap:{paddingBottom:18},
+ moduleGrid:{flexDirection:ROW,flexWrap:"wrap",gap:9},
+ moduleCard:{width:"48%",minHeight:142,backgroundColor:"#fff",borderRadius:13,borderWidth:1,borderColor:"#E7E9EB",padding:12,alignItems:ALIGN_END},
+ moduleCardOn:{borderColor:ORANGE,backgroundColor:"#FFF8F3"},
+ moduleSymbol:{fontSize:23,color:ORANGE},
+ moduleTitle:{fontSize:13,color:DARK,fontWeight:"900",textAlign:"right",marginTop:8,width:"100%"},
+ moduleDesc:{fontSize:9,color:"#78828B",textAlign:"right",lineHeight:16,marginTop:4,width:"100%"},
+ moduleCount:{fontSize:10,color:ORANGE,fontWeight:"800",marginTop:7,textAlign:"right",width:"100%"},
+ moduleBack:{alignSelf:ALIGN_END,paddingVertical:10},
+ moduleBackText:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right"},
+ groupChoices:{flexDirection:ROW,flexWrap:"wrap",gap:6,marginTop:6},
+ groupChoice:{paddingHorizontal:10,paddingVertical:8,borderRadius:9,borderWidth:1,borderColor:"#E0E4E7",backgroundColor:"#FAFBFC"},
+ groupChoiceOn:{backgroundColor:DARK,borderColor:DARK},
+ groupChoiceText:{fontSize:10,color:"#59636D"},
+ groupChoiceTextOn:{color:"#fff",fontWeight:"800"},
+ top:{flexDirection:ROW,alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:12},
+ kicker:{fontSize:10,color:ORANGE,textAlign:"right",fontWeight:"800",width:"100%"},
+ title:{fontSize:22,color:DARK,fontWeight:"900",textAlign:"right",marginTop:3,width:"100%"},
+ demo:{backgroundColor:"#FFF1E7",borderRadius:11,padding:11,marginBottom:14},
+ demoText:{color:"#8B4A1D",fontSize:10,lineHeight:18,textAlign:"right",width:"100%"},
+ action:{minHeight:43,backgroundColor:ORANGE,borderRadius:10,alignItems:"center",justifyContent:"center",paddingHorizontal:12,marginTop:8},
+ actionText:{color:"#fff",fontWeight:"800",fontSize:11},
+ secondary:{backgroundColor:"#EEF0F2"},
+ secondaryText:{color:DARK},
+ disabled:{opacity:.5},
+ stats:{flexDirection:ROW,gap:8},
+ stat:{flex:1,backgroundColor:"#fff",borderRadius:12,paddingVertical:13,alignItems:"center",borderWidth:1,borderColor:"#E7E9EB"},
+ statNumber:{fontSize:21,color:ORANGE,fontWeight:"900"},
+ statLabel:{fontSize:9,color:"#68717A",marginTop:4},
+ section:{fontSize:14,color:DARK,fontWeight:"900",textAlign:"right",marginTop:20,marginBottom:9,width:"100%"},
+ order:{backgroundColor:"#fff",borderRadius:13,borderWidth:1,borderColor:"#E7E9EB",padding:13,marginBottom:9},
+ orderHead:{flexDirection:ROW,justifyContent:"space-between"},
+ orderId:{fontSize:12,color:DARK,fontWeight:"900",textAlign:"right"},
+ date:{fontSize:10,color:"#89919A"},
+ status:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:8,width:"100%"},
+ muted:{fontSize:10,color:"#78828B",textAlign:"right",marginTop:5,lineHeight:17,width:"100%"},
+ open:{fontSize:11,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:10,width:"100%"},
+ empty:{backgroundColor:"#fff",borderRadius:13,padding:18,alignItems:"center"},
+ emptyTitle:{fontSize:13,color:DARK,fontWeight:"800"},
+ inventoryFilters:{flexDirection:ROW,gap:7,marginTop:10,marginBottom:10,flexWrap:"wrap"},
+ inventoryFilter:{paddingHorizontal:12,paddingVertical:8,borderRadius:18,backgroundColor:"#fff",borderWidth:1,borderColor:"#E2E5E8"},
+ inventoryFilterOn:{backgroundColor:DARK,borderColor:DARK},
+ inventoryFilterText:{fontSize:10,color:"#68717A"},
+ inventoryFilterTextOn:{color:"#fff",fontWeight:"800"},
+ inventoryRow:{backgroundColor:"#fff",borderRadius:12,borderWidth:1,borderColor:"#E7E9EB",padding:12,marginTop:8},
+ inventoryHead:{alignItems:ALIGN_END},
+ inventoryName:{fontSize:12,color:DARK,fontWeight:"900",textAlign:"right",width:"100%"},
+ inventoryCode:{fontSize:9,color:"#89919A",marginTop:3,textAlign:"right",width:"100%"},
+ inventoryValue:{fontSize:10,color:ORANGE,fontWeight:"800",textAlign:"right",marginTop:8,width:"100%"},
+ inventoryEdit:{flexDirection:ROW,alignItems:"center",gap:8,marginTop:8},
+ inventorySave:{minHeight:42,backgroundColor:ORANGE,borderRadius:9,paddingHorizontal:11,alignItems:"center",justifyContent:"center"},
+ inventorySaveText:{color:"#fff",fontSize:10,fontWeight:"800"},
+ detail:{backgroundColor:"#fff",borderRadius:14,padding:14,borderWidth:1,borderColor:"#E7E9EB"},
+ back:{color:ORANGE,textAlign:"right",fontSize:11,fontWeight:"800",width:"100%"},
+ detailTitle:{fontSize:17,color:DARK,fontWeight:"900",textAlign:"right",marginTop:14,width:"100%"},
+ item:{borderTopWidth:1,borderTopColor:"#F0F1F2",paddingTop:12,marginTop:12},
+ itemName:{fontSize:12,color:DARK,fontWeight:"800",textAlign:"right",marginBottom:8,width:"100%"},
+ fieldLabel:{fontSize:10,color:"#59636D",textAlign:"right",marginTop:8,marginBottom:5,width:"100%"},
+ input:{height:44,borderWidth:1,borderColor:"#E2E5E8",borderRadius:10,paddingHorizontal:10,color:DARK,textAlign:"right",writingDirection:"rtl",backgroundColor:"#FAFAFA"},
+ help:{fontSize:10,color:"#7B858E",textAlign:"right",lineHeight:18,marginTop:9,width:"100%"},
+ total:{backgroundColor:"#FFF1E7",borderRadius:12,padding:12,marginTop:12},
+ totalText:{fontSize:13,color:DARK,fontWeight:"900",textAlign:"right",width:"100%"}
 });
