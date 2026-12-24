@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, I18nManager, Platform, Dimensions, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Image, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { RTLText as Text } from "../components/RTL";
 
 
