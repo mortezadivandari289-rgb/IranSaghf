@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Platform } from "react-native";
 import { I18nManager, ScrollView, StatusBar, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import AuthScreen from "./src/screens/AuthScreen";
+import WelcomeScreen from "./src/screens/WelcomeScreen";
 import { signOut } from "./src/services/auth";
 import SellerPanel from "./src/screens/SellerPanel";
 import { colors, spacing, surfaces } from "./src/theme";
@@ -230,30 +231,11 @@ function MainApp() {
   if (fontLoadError) return <SafeAreaView style={s.safe}><View style={{flex:1,alignItems:"center",justifyContent:"center",padding:24}}><NativeText style={{color:DARK,textAlign:"center",fontSize:16}}>بارگذاری فونت با مشکل روبه‌رو شد. برنامه را دوباره اجرا کنید.</NativeText></View></SafeAreaView>;
 
   if (!role) return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
-    <StatusBar barStyle="light-content" backgroundColor="#102D43" translucent={false}/>
-    <View style={s.welcomePage}>
-      <View style={s.welcomeBrand}>
-        <View style={s.brandMark}><Text style={s.brandMarkText}>IS</Text></View>
-        <Text style={s.welcomeEyebrow}>IRAN SAGHF  ·  BUILDING MATERIALS</Text>
-        <Text style={s.welcomeTitle}>ایران سقف</Text>
-        <Text style={s.welcomeSubtitle}>خرید آسان و مدیریت سفارش‌های پروژه</Text>
-        <View style={s.welcomeRule}/>
-        <Text style={s.welcomeDescription}>برای ادامه، فضای کاری خود را انتخاب کنید.</Text>
-      </View>
-      <View style={s.roleOptions}>
-        <TouchableOpacity activeOpacity={0.88} onPress={()=>{setRole("customer-auth");setActive("home");}} style={s.roleCard}>
-          <View style={s.roleIcon}><Text style={s.roleIconText}>⌂</Text></View>
-          <View style={s.roleCopy}><Text style={s.roleTitle}>ورود مشتریان</Text><Text style={s.roleDescription}>مشاهده محصولات، ساخت سبد خرید و پیگیری سفارش</Text></View>
-          <Text style={s.roleArrow}>←</Text>
-        </TouchableOpacity>
-        <TouchableOpacity activeOpacity={0.88} onPress={()=>{setRole("seller-auth");setActive("seller");}} style={[s.roleCard,s.roleCardSeller]}>
-          <View style={[s.roleIcon,s.roleIconSeller]}><Text style={s.roleIconText}>▤</Text></View>
-          <View style={s.roleCopy}><Text style={s.roleTitle}>ورود فروشگاه</Text><Text style={s.roleDescription}>بررسی درخواست‌ها، قیمت‌گذاری و مدیریت کالاها</Text></View>
-          <Text style={s.roleArrow}>←</Text>
-        </TouchableOpacity>
-      </View>
-      <Text style={s.welcomeFootnote}>دسترسی فروشگاه فقط برای حساب‌های مجاز مدیر امکان‌پذیر است.</Text>
-    </View>
+    <StatusBar barStyle="dark-content" backgroundColor="#EAF4FB" translucent={false}/>
+    <WelcomeScreen
+      onCustomerPress={()=>{setRole("customer-auth");setActive("home");}}
+      onSellerPress={()=>{setRole("seller-auth");setActive("seller");}}
+    />
   </SafeAreaView>;
 
   if (role === "customer-auth") return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
