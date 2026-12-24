@@ -1,323 +1,810 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { KeyboardAvoidingView, Platform } from "react-native";
-import { I18nManager, ScrollView, StatusBar, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import {
+  useFonts,
+  Vazirmatn_400Regular,
+  Vazirmatn_500Medium,
+  Vazirmatn_600SemiBold,
+  Vazirmatn_700Bold,
+  Vazirmatn_800ExtraBold,
+} from "@expo-google-fonts/vazirmatn";
 import AuthScreen from "./src/screens/AuthScreen";
 import { signOut } from "./src/services/auth";
 import SellerPanel from "./src/screens/SellerPanel";
-
-I18nManager.allowRTL(true);
-// Do not call forceRTL — device/app may already be RTL. Styles adapt below.
-
-// Adaptive visual-RTL: works whether I18nManager.isRTL is true or false.
-const IS_RTL = I18nManager.isRTL;
-const ROW = IS_RTL ? "row" : "row-reverse"; // first child -> visual RIGHT
-const ALIGN_END = IS_RTL ? "flex-start" : "flex-end"; // stick to visual RIGHT
-const ALIGN_START = IS_RTL ? "flex-end" : "flex-start";
-
-// Persian text always physical-right aligned
-function Text({ style, ...props }) {
-  return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />;
-}
-function TextInput({ style, ...props }) {
-  return <NativeTextInput {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />;
-}
-
-const ORANGE = "#F07824";
-const DARK = "#20252B";
 import PRODUCTS, { CATEGORIES } from "./src/data/products";
-const TABS = [["home","خانه","⌂"],["products","محصولات","▦"],["orders","سفارش‌ها","▤"],["tasks","کارتابل","☷"],["account","حساب من","●"]];
+import {
+  ALIGN_END,
+  ROW,
+  colors,
+  font,
+  radius,
+  shadow,
+  space,
+  textBase,
+} from "./src/theme";
+import { Text, TextInput, Button, Card, Row, AppHeader, ListCard } from "./src/ui";
 
-function Button({ title, onPress, small=false, secondary=false }) {
-  return <TouchableOpacity accessibilityRole="button" onPress={onPress} style={[s.button, small && s.buttonSmall, secondary && s.buttonSecondary]}><Text style={[s.buttonText, secondary && s.buttonSecondaryText]}>{title}</Text></TouchableOpacity>;
-}
+const TABS = [
+  ["home", "خانه", "⌂"],
+  ["products", "محصولات", "▦"],
+  ["orders", "سفارش‌ها", "▤"],
+  ["tasks", "کارتابل", "☷"],
+  ["account", "حساب من", "●"],
+];
+
 function Quantity({ value, onMinus, onPlus }) {
-  return <View style={s.qtyRow}><TouchableOpacity accessibilityRole="button" accessibilityLabel="کاهش تعداد" style={s.qtyBtn} onPress={onMinus}><Text style={s.qtyBtnText}>−</Text></TouchableOpacity><Text style={s.qtyValue}>{value}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="افزایش تعداد" style={s.qtyBtn} onPress={onPlus}><Text style={s.qtyBtnText}>+</Text></TouchableOpacity></View>;
+  return (
+    <View style={s.qtyRow}>
+      <TouchableOpacity accessibilityRole="button" style={s.qtyBtn} onPress={onMinus}>
+        <Text weight="bold" style={s.qtyBtnText}>−</Text>
+      </TouchableOpacity>
+      <Text weight="bold" style={s.qtyValue}>{value}</Text>
+      <TouchableOpacity accessibilityRole="button" style={s.qtyBtn} onPress={onPlus}>
+        <Text weight="bold" style={s.qtyBtnText}>+</Text>
+      </TouchableOpacity>
+    </View>
+  );
 }
 
 const ProductCard = React.memo(function ProductCard({ p, layout, quantity, onQty }) {
-  return <View style={[s.product, layout === "list" && s.productRow]}>
-    <TouchableOpacity activeOpacity={0.85} onPress={() => onQty(p.id, 1)} style={[s.visual, layout === "list" && s.visualList]} accessibilityRole="button" accessibilityLabel={`افزودن ${p.name} به سبد سفارش`}>
-      <View style={s.visualFrame}><Text style={s.visualIcon}>▧</Text><Text style={s.visualHint}>برای افزودن لمس کنید</Text></View>
-    </TouchableOpacity>
-    <View style={s.productInfo}>
-      <Text style={s.productCategory}>{p.mainCategory || p.category}{p.subCategory ? " · " + p.subCategory : ""}</Text>
-      <Text style={s.productName}>{p.name}</Text>
-      {!!p.description && <Text style={s.productDesc}>{p.description}</Text>}
-      {!!p.unit && <Text style={s.unit}>{p.unit}</Text>}
-      {quantity > 0 ? <Quantity value={quantity} onMinus={() => onQty(p.id, -1)} onPlus={() => onQty(p.id, 1)} /> : <Button title="افزودن به سفارش" small onPress={() => onQty(p.id, 1)} />}
-    </View>
-  </View>;
+  return (
+    <Card style={[s.product, layout === "list" && s.productRow]}>
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => onQty(p.id, 1)}
+        style={[s.visual, layout === "list" && s.visualList]}
+      >
+        <View style={s.visualFrame}>
+          <Text style={s.visualIcon}>▧</Text>
+          <Text style={s.visualHint}>برای افزودن لمس کنید</Text>
+        </View>
+      </TouchableOpacity>
+      <View style={s.productInfo}>
+        <Text weight="medium" style={s.productCategory}>
+          {p.mainCategory || p.category}
+          {p.subCategory ? " · " + p.subCategory : ""}
+        </Text>
+        <Text weight="bold" style={s.productName}>{p.name}</Text>
+        {!!p.description && <Text style={s.productDesc}>{p.description}</Text>}
+        {!!p.unit && <Text style={s.unit}>{p.unit}</Text>}
+        {quantity > 0 ? (
+          <Quantity value={quantity} onMinus={() => onQty(p.id, -1)} onPlus={() => onQty(p.id, 1)} />
+        ) : (
+          <Button title="افزودن به سفارش" small onPress={() => onQty(p.id, 1)} />
+        )}
+      </View>
+    </Card>
+  );
 });
 
 function MainApp() {
-  const sellerScrollRef = useRef(null);
-  const [role,setRole] = useState(null);
-  const [adminSession,setAdminSession] = useState(null);
-  const [customerSession,setCustomerSession] = useState(null);
-  const [products,setProducts] = useState(PRODUCTS);
-  const [productsLoaded,setProductsLoaded] = useState(false);
-  useEffect(()=>{ let active=true; AsyncStorage.getItem("iran-saghf.products.v1").then(raw=>{ if(active && raw){ const saved=JSON.parse(raw); if(Array.isArray(saved) && !(saved.length===8 && saved.every(p=>String(p.id).startsWith("p")))) setProducts(saved); } }).catch(()=>{}).finally(()=>{if(active)setProductsLoaded(true);}); return ()=>{active=false;}; },[]);
-  useEffect(()=>{ if(productsLoaded) AsyncStorage.setItem("iran-saghf.products.v1",JSON.stringify(products)).catch(()=>{}); },[products,productsLoaded]);
-  const [active,setActive] = useState("home");
-  const [query,setQuery] = useState("");
-  const [category,setCategory] = useState("همه");
-  const [subCategory,setSubCategory] = useState("همه");
-  const [layout,setLayout] = useState("grid");
-  const [cart,setCart] = useState({});
-  const [orders,setOrders] = useState([]);
-  const [customerOrderId,setCustomerOrderId] = useState(null);
-  const [customerDraft,setCustomerDraft] = useState(null);
-  const [customerEditing,setCustomerEditing] = useState(false);
-  const customerOrder = orders.find(order => order.id === customerOrderId) || null;
-  const canCustomerRespond = customerOrder?.status === "پیشنهاد قیمت و زمان ارسال شد";
-  const hasDraftChanges = !!customerOrder && !!customerDraft && JSON.stringify(customerDraft)!==JSON.stringify(customerOrder.items);
-  const [notice,setNotice] = useState("");
-  const [notifications,setNotifications] = useState([]);
-  const [workflowDataLoaded,setWorkflowDataLoaded] = useState(false);
-  useEffect(()=>{
-    let active=true;
-    AsyncStorage.multiGet(["iran-saghf.cart.v1","iran-saghf.orders.v1","iran-saghf.notifications.v1"])
-      .then(entries=>{
-        if(!active) return;
-        const saved=Object.fromEntries(entries);
-        if(saved["iran-saghf.cart.v1"]) setCart(JSON.parse(saved["iran-saghf.cart.v1"]));
-        if(saved["iran-saghf.orders.v1"]) setOrders(JSON.parse(saved["iran-saghf.orders.v1"]));
-        if(saved["iran-saghf.notifications.v1"]) setNotifications(JSON.parse(saved["iran-saghf.notifications.v1"]));
-      })
-      .catch(()=>{})
-      .finally(()=>{if(active)setWorkflowDataLoaded(true);});
-    return ()=>{active=false;};
-  },[]);
-  useEffect(()=>{
-    if(!workflowDataLoaded) return;
-    AsyncStorage.multiSet([
-      ["iran-saghf.cart.v1",JSON.stringify(cart)],
-      ["iran-saghf.orders.v1",JSON.stringify(orders)],
-      ["iran-saghf.notifications.v1",JSON.stringify(notifications)]
-    ]).catch(()=>{});
-  },[cart,orders,notifications,workflowDataLoaded]);
-  const unreadCount = notifications.filter(item=>!item.read && (item.audience==="all" || item.audience==="customer")).length;
-  function addNotification(title,body,audience="all") { setNotifications(old=>[{id:"N-"+Date.now(),title,body,audience,date:new Date().toLocaleString("fa-IR"),read:false},...old]); }
-  function markNotificationsRead(audience="customer") { setNotifications(old=>old.map(item=>(item.audience==="all" || item.audience===audience)?{...item,read:true}:item)); }
-  const cartCount = Object.values(cart).reduce((a,b)=>a+b,0);
-  const selected = products.filter(p => cart[p.id] > 0);
-  const filtered = useMemo(() => products.filter(p => (category==="همه" || (p.mainCategory||p.category)===category) && (subCategory==="همه" || p.subCategory===subCategory) && (!query.trim() || [p.name,p.code,p.mainCategory,p.subCategory,p.category,p.description].filter(Boolean).join(" ").toLowerCase().includes(query.trim().toLowerCase()))), [products,category,subCategory,query]);
+  const [role, setRole] = useState(null);
+  const [adminSession, setAdminSession] = useState(null);
+  const [customerSession, setCustomerSession] = useState(null);
+  const [products, setProducts] = useState(PRODUCTS);
+  const [productsLoaded, setProductsLoaded] = useState(false);
 
-  function qty(id,delta) {
-    setCart(old => { const next={...old}; const value=(next[id]||0)+delta; if(value<=0) delete next[id]; else next[id]=value; return next; });
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem("iran-saghf.products.v1")
+      .then((raw) => {
+        if (active && raw) {
+          const saved = JSON.parse(raw);
+          if (
+            Array.isArray(saved) &&
+            !(saved.length === 8 && saved.every((p) => String(p.id).startsWith("p")))
+          ) {
+            setProducts(saved);
+          }
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setProductsLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (productsLoaded) {
+      AsyncStorage.setItem("iran-saghf.products.v1", JSON.stringify(products)).catch(() => {});
+    }
+  }, [products, productsLoaded]);
+
+  const [active, setActive] = useState("home");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("همه");
+  const [subCategory, setSubCategory] = useState("همه");
+  const [layout, setLayout] = useState("grid");
+  const [cart, setCart] = useState({});
+  const [orders, setOrders] = useState([]);
+  const [customerOrderId, setCustomerOrderId] = useState(null);
+  const [customerDraft, setCustomerDraft] = useState(null);
+  const [customerEditing, setCustomerEditing] = useState(false);
+  const customerOrder = orders.find((order) => order.id === customerOrderId) || null;
+  const canCustomerRespond = customerOrder?.status === "پیشنهاد قیمت و زمان ارسال شد";
+  const [notice, setNotice] = useState("");
+  const [notifications, setNotifications] = useState([]);
+  const [workflowDataLoaded, setWorkflowDataLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.multiGet([
+      "iran-saghf.cart.v1",
+      "iran-saghf.orders.v1",
+      "iran-saghf.notifications.v1",
+    ])
+      .then((entries) => {
+        if (!active) return;
+        const saved = Object.fromEntries(entries);
+        if (saved["iran-saghf.cart.v1"]) setCart(JSON.parse(saved["iran-saghf.cart.v1"]));
+        if (saved["iran-saghf.orders.v1"]) setOrders(JSON.parse(saved["iran-saghf.orders.v1"]));
+        if (saved["iran-saghf.notifications.v1"])
+          setNotifications(JSON.parse(saved["iran-saghf.notifications.v1"]));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setWorkflowDataLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!workflowDataLoaded) return;
+    AsyncStorage.multiSet([
+      ["iran-saghf.cart.v1", JSON.stringify(cart)],
+      ["iran-saghf.orders.v1", JSON.stringify(orders)],
+      ["iran-saghf.notifications.v1", JSON.stringify(notifications)],
+    ]).catch(() => {});
+  }, [cart, orders, notifications, workflowDataLoaded]);
+
+  const unreadCount = notifications.filter(
+    (item) => !item.read && (item.audience === "all" || item.audience === "customer")
+  ).length;
+  function addNotification(title, body, audience = "all") {
+    setNotifications((old) => [
+      {
+        id: "N-" + Date.now(),
+        title,
+        body,
+        audience,
+        date: new Date().toLocaleString("fa-IR"),
+        read: false,
+      },
+      ...old,
+    ]);
+  }
+  function markNotificationsRead(audience = "customer") {
+    setNotifications((old) =>
+      old.map((item) =>
+        item.audience === "all" || item.audience === audience ? { ...item, read: true } : item
+      )
+    );
+  }
+  const cartCount = Object.values(cart).reduce((a, b) => a + b, 0);
+  const selected = products.filter((p) => cart[p.id] > 0);
+  const filtered = useMemo(
+    () =>
+      products.filter(
+        (p) =>
+          (category === "همه" || (p.mainCategory || p.category) === category) &&
+          (subCategory === "همه" || p.subCategory === subCategory) &&
+          (!query.trim() ||
+            [p.name, p.code, p.mainCategory, p.subCategory, p.category, p.description]
+              .filter(Boolean)
+              .join(" ")
+              .toLowerCase()
+              .includes(query.trim().toLowerCase()))
+      ),
+    [products, category, subCategory, query]
+  );
+
+  function qty(id, delta) {
+    setCart((old) => {
+      const next = { ...old };
+      const value = (next[id] || 0) + delta;
+      if (value <= 0) delete next[id];
+      else next[id] = value;
+      return next;
+    });
   }
   const handleProductQty = React.useCallback((id, delta) => {
-    setCart(old => { const next={...old}; const value=(next[id]||0)+delta; if(value<=0) delete next[id]; else next[id]=value; return next; });
+    setCart((old) => {
+      const next = { ...old };
+      const value = (next[id] || 0) + delta;
+      if (value <= 0) delete next[id];
+      else next[id] = value;
+      return next;
+    });
   }, []);
   function submit() {
-    if(!cartCount) { setNotice("ابتدا کالاهای موردنیاز را انتخاب کنید."); return; }
-    const order={id:"IS-"+String(orders.length+1).padStart(4,"0"),date:new Date().toLocaleDateString("fa-IR"),items:selected.map(p=>({name:p.name,qty:cart[p.id],unit:p.unit,unitPrice:null,prepDays:null})),status:"در انتظار بررسی فروشنده"};
-    setOrders(old=>[order,...old]); addNotification("درخواست سفارش جدید",`سفارش ${order.id} برای بررسی فروشنده ثبت شد.`,"seller"); setCart({}); setNotice("درخواست در نسخه آزمایشی ثبت شد."); setActive("orders");
+    if (!cartCount) {
+      setNotice("ابتدا کالاهای موردنیاز را انتخاب کنید.");
+      return;
+    }
+    const order = {
+      id: "IS-" + String(orders.length + 1).padStart(4, "0"),
+      date: new Date().toLocaleDateString("fa-IR"),
+      items: selected.map((p) => ({
+        name: p.name,
+        qty: cart[p.id],
+        unit: p.unit,
+        unitPrice: null,
+        prepDays: null,
+      })),
+      status: "در انتظار بررسی فروشنده",
+    };
+    setOrders((old) => [order, ...old]);
+    addNotification(
+      "درخواست سفارش جدید",
+      `سفارش ${order.id} برای بررسی فروشنده ثبت شد.`,
+      "seller"
+    );
+    setCart({});
+    setNotice("درخواست در نسخه آزمایشی ثبت شد.");
+    setActive("orders");
   }
-  function go(screen) { setActive(screen); setNotice(""); setCustomerOrderId(null); setCustomerDraft(null); setCustomerEditing(false); }
-  function openCustomerOrder(order) { setCustomerOrderId(order.id); setCustomerDraft(order.items.map(item=>({...item}))); setCustomerEditing(false); }
+  function go(screen) {
+    setActive(screen);
+    setNotice("");
+    setCustomerOrderId(null);
+    setCustomerDraft(null);
+    setCustomerEditing(false);
+  }
+  function openCustomerOrder(order) {
+    setCustomerOrderId(order.id);
+    setCustomerDraft(order.items.map((item) => ({ ...item })));
+    setCustomerEditing(false);
+  }
   function cancelCustomerOrder() {
     if (!customerOrder || customerOrder.status === "تأیید نهایی مشتری") return;
-    setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,status:"سفارش توسط مشتری لغو شد"}:order));
-    addNotification("لغو سفارش",`مشتری سفارش ${customerOrder.id} را لغو کرد.`,"seller");
-    setCustomerDraft(null); setCustomerEditing(false); setCustomerOrderId(null);
+    setOrders((old) =>
+      old.map((order) =>
+        order.id === customerOrder.id ? { ...order, status: "سفارش توسط مشتری لغو شد" } : order
+      )
+    );
+    addNotification("لغو سفارش", `مشتری سفارش ${customerOrder.id} را لغو کرد.`, "seller");
+    setCustomerDraft(null);
+    setCustomerEditing(false);
+    setCustomerOrderId(null);
     setNotice("سفارش لغو شد.");
   }
-  function updateCustomerDraft(index, patch) { setCustomerDraft(old=>old.map((item,i)=>i===index?{...item,...patch}:item)); }
+  function updateCustomerDraft(index, patch) {
+    setCustomerDraft((old) => old.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+  }
   function saveCustomerChanges() {
     if (!customerOrder || !customerDraft) return;
-    if (!customerDraft.length) setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,items:[],status:"سفارش توسط مشتری لغو شد"}:order));
-    else { setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,items:customerDraft.map(item=>({...item,unitPrice:null,prepDays:null})),status:"نیازمند بررسی مجدد فروشنده"}:order)); addNotification("درخواست اصلاح سفارش",`مشتری تغییرات سفارش ${customerOrder.id} را برای بررسی مجدد فرستاد.`,"seller"); }
-    setCustomerDraft(null); setCustomerEditing(false); setCustomerOrderId(null); setNotice("تغییرات سفارش برای فروشنده ارسال شد.");
+    if (!customerDraft.length) {
+      setOrders((old) =>
+        old.map((order) =>
+          order.id === customerOrder.id
+            ? { ...order, items: [], status: "سفارش توسط مشتری لغو شد" }
+            : order
+        )
+      );
+    } else {
+      setOrders((old) =>
+        old.map((order) =>
+          order.id === customerOrder.id
+            ? {
+                ...order,
+                items: customerDraft.map((item) => ({
+                  ...item,
+                  unitPrice: null,
+                  prepDays: null,
+                })),
+                status: "نیازمند بررسی مجدد فروشنده",
+              }
+            : order
+        )
+      );
+      addNotification(
+        "درخواست اصلاح سفارش",
+        `مشتری تغییرات سفارش ${customerOrder.id} را برای بررسی مجدد فرستاد.`,
+        "seller"
+      );
+    }
+    setCustomerDraft(null);
+    setCustomerEditing(false);
+    setCustomerOrderId(null);
+    setNotice("تغییرات سفارش برای فروشنده ارسال شد.");
   }
-
   function acceptCustomerQuote() {
     if (!customerOrder) return;
-    setOrders(old=>old.map(order=>order.id===customerOrder.id?{...order,status:"تأیید نهایی مشتری"}:order));
-    addNotification("فاکتور تأیید شد",`مشتری سفارش ${customerOrder.id} را تأیید نهایی کرد.`,"seller");
-    setCustomerOrderId(null); setCustomerDraft(null); setCustomerEditing(false);
+    setOrders((old) =>
+      old.map((order) =>
+        order.id === customerOrder.id ? { ...order, status: "تأیید نهایی مشتری" } : order
+      )
+    );
+    addNotification(
+      "فاکتور تأیید شد",
+      `مشتری سفارش ${customerOrder.id} را تأیید نهایی کرد.`,
+      "seller"
+    );
+    setCustomerOrderId(null);
+    setCustomerDraft(null);
+    setCustomerEditing(false);
     setNotice("پیشنهاد فروشنده تأیید شد.");
   }
-
   async function leaveSeller() {
-    try { await signOut("admin"); } catch {}
+    try {
+      await signOut("admin");
+    } catch {}
     setAdminSession(null);
     setRole(null);
   }
   async function leaveCustomer() {
-    try { await signOut("customer"); } catch {}
+    try {
+      await signOut("customer");
+    } catch {}
     setCustomerSession(null);
     setRole(null);
   }
 
+  if (!role) {
+    return (
+      <SafeAreaView style={s.safe} edges={["top", "right", "bottom", "left"]}>
+        <StatusBar barStyle="light-content" backgroundColor={colors.dark} />
+        <View style={s.roleWrap}>
+          <Card style={s.roleHero}>
+            <Text weight="medium" style={s.roleEyebrow}>IRAN SAGHF</Text>
+            <Text weight="extraBold" style={s.roleTitle}>ایران سقف</Text>
+            <Text style={s.roleSub}>برای ورود به محیط آزمایشی، فضای موردنظر را انتخاب کنید.</Text>
+          </Card>
+          <ListCard
+            title="پنل مشتری"
+            subtitle="مشاهده کالاها، سبد خرید و ثبت و پیگیری سفارش"
+            icon="●"
+            onPress={() => { setRole("customer-auth"); setActive("home"); }}
+          />
+          <ListCard
+            title="پنل فروشنده"
+            subtitle="مدیریت درخواست‌ها، قیمت‌گذاری و زمان آماده‌سازی"
+            icon="▣"
+            onPress={() => { setRole("seller-auth"); setActive("seller"); }}
+          />
+          <Text style={s.roleNote}>
+            ورود به پنل فروشنده فقط با حسابی امکان‌پذیر است که مدیر اصلی در سامانه مجوز داده باشد.
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
-  if (!role) return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
-    <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
-    <View style={{flex:1,justifyContent:"center",padding:22}}>
-      <View style={{backgroundColor:DARK,borderRadius:20,padding:22,alignItems:ALIGN_END}}>
-        <Text style={{color:ORANGE,fontSize:12,fontWeight:"900",width:"100%",textAlign:"right"}}>IRAN SAGHF</Text>
-        <Text style={{color:"#fff",fontSize:26,fontWeight:"900",marginTop:8,width:"100%",textAlign:"right"}}>ایران سقف</Text>
-        <Text style={{color:"#D2D6DA",fontSize:12,textAlign:"right",lineHeight:22,marginTop:8,width:"100%"}}>برای ورود به محیط آزمایشی، فضای موردنظر را انتخاب کنید.</Text>
-      </View>
-      <TouchableOpacity onPress={()=>{setRole("customer-auth");setActive("home");}} style={{backgroundColor:"#fff",borderRadius:16,padding:18,marginTop:16,borderWidth:1,borderColor:"#E2E5E8",alignItems:ALIGN_END}}>
-        <Text style={{color:DARK,fontSize:17,fontWeight:"900",width:"100%",textAlign:"right"}}>پنل مشتری</Text>
-        <Text style={{color:"#737C85",fontSize:11,marginTop:5,width:"100%",textAlign:"right"}}>مشاهده کالاها، سبد خرید و ثبت و پیگیری سفارش</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={()=>{setRole("seller-auth");setActive("seller");}} style={{backgroundColor:"#FFF1E7",borderRadius:16,padding:18,marginTop:12,borderWidth:1,borderColor:"#F5D4BD",alignItems:ALIGN_END}}>
-        <Text style={{color:DARK,fontSize:17,fontWeight:"900",width:"100%",textAlign:"right"}}>پنل فروشنده</Text>
-        <Text style={{color:"#8B4A1D",fontSize:11,marginTop:5,width:"100%",textAlign:"right"}}>مدیریت درخواست‌ها، قیمت‌گذاری و زمان آماده‌سازی</Text>
-      </TouchableOpacity>
-      <Text style={{color:"#89919A",fontSize:10,lineHeight:18,textAlign:"right",marginTop:16,width:"100%"}}>ورود به پنل فروشنده فقط با حسابی امکان‌پذیر است که مدیر اصلی در سامانه مجوز داده باشد.</Text>
-    </View>
-  </SafeAreaView>;
+  if (role === "customer-auth") {
+    return (
+      <SafeAreaView style={s.safe} edges={["top", "right", "bottom", "left"]}>
+        <StatusBar barStyle="light-content" backgroundColor={colors.dark} />
+        <View style={{ flex: 1, padding: space.lg, justifyContent: "center" }}>
+          <AuthScreen
+            onAuthorized={(session) => {
+              setCustomerSession(session);
+              setRole("customer");
+              setActive("home");
+            }}
+            onCancel={() => setRole(null)}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
-  if (role === "customer-auth") return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
-    <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
-    <View style={{flex:1,padding:18,justifyContent:"center"}}>
-      <AuthScreen onAuthorized={session=>{setCustomerSession(session);setRole("customer");setActive("home");}} onCancel={()=>setRole(null)}/>
-    </View>
-  </SafeAreaView>;
+  if (role === "seller-auth") {
+    return (
+      <SafeAreaView style={s.safe} edges={["top", "right", "bottom", "left"]}>
+        <StatusBar barStyle="light-content" backgroundColor={colors.dark} />
+        <View style={{ flex: 1, padding: space.lg, justifyContent: "center" }}>
+          <AuthScreen
+            adminOnly
+            onAuthorized={(session) => {
+              setAdminSession(session);
+              setRole("seller");
+            }}
+            onCancel={() => setRole(null)}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
-  if (role === "seller-auth") return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
-    <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
-    <View style={{flex:1,padding:18,justifyContent:"center"}}>
-      <AuthScreen adminOnly onAuthorized={session=>{setAdminSession(session);setRole("seller");}} onCancel={()=>setRole(null)}/>
-    </View>
-  </SafeAreaView>;
+  if (role === "seller") {
+    return (
+      <SafeAreaView style={s.safe} edges={["top", "right", "bottom", "left"]}>
+        <StatusBar barStyle="light-content" backgroundColor={colors.dark} />
+        <AppHeader
+          title="ایران سقف"
+          subtitle="محیط مدیریت فروشگاه"
+          right={
+            <TouchableOpacity style={s.chipBtn} onPress={leaveSeller}>
+              <Text weight="semiBold" style={s.chipBtnText}>خروج از پنل</Text>
+            </TouchableOpacity>
+          }
+        />
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="height">
+          <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+            <SellerPanel
+              adminAuthenticated={adminSession?.user?.role === "admin"}
+              adminSession={adminSession}
+              orders={orders}
+              products={products}
+              onUpdateProducts={setProducts}
+              notifications={notifications.filter((item) => item.audience === "all" || item.audience === "seller")}
+              onBack={leaveSeller}
+              onUpdateOrder={(id, patch) => {
+                setOrders((old) => old.map((order) => (order.id === id ? { ...order, ...patch } : order)));
+                if (patch.status === "پیشنهاد قیمت و زمان ارسال شد") {
+                  addNotification("پیشنهاد قیمت آماده شد", `فروشنده برای سفارش ${id} قیمت و زمان آماده‌سازی ثبت کرد.`, "customer");
+                }
+              }}
+            />
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    );
+  }
 
-  if (role === "seller") return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
-    <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
-    <View style={s.header}>
-      <View style={s.brandWrap}><Text style={s.brand}>ایران سقف</Text><Text style={s.caption}>محیط مدیریت فروشگاه</Text></View>
-      <TouchableOpacity style={s.cartTop} onPress={leaveSeller}><Text style={s.cartTopText}>خروج از پنل</Text></TouchableOpacity>
-    </View>
-    <KeyboardAvoidingView style={{flex:1}} behavior="height" keyboardVerticalOffset={0}>
-      <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        <SellerPanel adminAuthenticated={adminSession?.user?.role === "admin"} adminSession={adminSession} orders={orders} products={products} onUpdateProducts={setProducts} notifications={notifications.filter(item=>item.audience==="all"||item.audience==="seller")} onBack={leaveSeller} onUpdateOrder={(id,patch)=>{setOrders(old=>old.map(order=>order.id===id?{...order,...patch}:order));if(patch.status==="پیشنهاد قیمت و زمان ارسال شد")addNotification("پیشنهاد قیمت آماده شد",`فروشنده برای سفارش ${id} قیمت و زمان آماده‌سازی ثبت کرد.`,"customer");}}/>
-      </ScrollView>
-    </KeyboardAvoidingView>
-  </SafeAreaView>;
+  return (
+    <SafeAreaView style={s.safe} edges={["top", "right", "bottom", "left"]}>
+      <StatusBar barStyle="light-content" backgroundColor={colors.dark} />
+      <AppHeader
+        title="ایران سقف"
+        subtitle="سامانه سفارش‌گیری و فروش"
+        right={
+          <TouchableOpacity style={s.chipBtn} onPress={() => { markNotificationsRead("customer"); go("tasks"); }}>
+            <Text weight="semiBold" style={s.chipBtnText}>اعلان‌ها</Text>
+            <View style={s.badge}><Text weight="bold" style={s.badgeText}>{unreadCount}</Text></View>
+          </TouchableOpacity>
+        }
+        left={
+          <TouchableOpacity style={s.chipBtn} onPress={() => go("cart")}>
+            <Text weight="semiBold" style={s.chipBtnText}>سبد</Text>
+            <View style={s.badge}><Text weight="bold" style={s.badgeText}>{cartCount}</Text></View>
+          </TouchableOpacity>
+        }
+      />
 
-  return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
-    <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
-    <View style={s.header}>
-      <View style={s.brandWrap}><Text style={s.brand}>ایران سقف</Text><Text style={s.caption}>سامانه سفارش‌گیری و فروش</Text></View>
-      <TouchableOpacity accessibilityRole="button" style={s.cartTop} onPress={()=>{markNotificationsRead("customer");go("tasks");}}><Text style={s.cartTopText}>اعلان‌ها</Text><View style={s.topCount}><Text style={s.topCountText}>{unreadCount}</Text></View></TouchableOpacity>
-      <TouchableOpacity accessibilityRole="button" style={s.cartTop} onPress={()=>go("cart")}><Text style={s.cartTopText}>سبد سفارش</Text><View style={s.topCount}><Text style={s.topCountText}>{cartCount}</Text></View></TouchableOpacity>
-    </View>
+      <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {active === "home" && (
+          <>
+            <Text weight="extraBold" style={s.heading}>به ایران سقف خوش آمدید</Text>
+            <Text style={s.sub}>کالاهای موردنیاز پروژه‌تان را انتخاب و درخواست سفارش ثبت کنید.</Text>
+            <TouchableOpacity style={s.searchBox} onPress={() => go("products")}>
+              <Text style={s.searchHint}>⌕  جستجوی کالا و محصولات</Text>
+            </TouchableOpacity>
+            <Card style={s.hero}>
+              <Text weight="bold" style={s.eyebrow}>ثبت سفارش آسان</Text>
+              <Text weight="extraBold" style={s.heroTitle}>هر آنچه برای سقف کاذب نیاز دارید</Text>
+              <Text style={s.heroText}>محصولات را انتخاب کنید؛ فروشگاه پس از بررسی، قیمت و زمان آماده‌سازی را اعلام می‌کند.</Text>
+              <Button title="مشاهده محصولات" onPress={() => go("products")} />
+            </Card>
+            <Row between style={{ marginTop: space.xl, marginBottom: space.md, width: "100%" }}>
+              <Text weight="bold" style={s.sectionTitle}>دسته‌بندی محصولات</Text>
+              <TouchableOpacity onPress={() => go("products")}>
+                <Text weight="bold" style={s.link}>همه محصولات</Text>
+              </TouchableOpacity>
+            </Row>
+            {CATEGORIES.slice(1).map((c, i) => (
+              <ListCard
+                key={c}
+                title={c}
+                subtitle="مشاهده کالاها"
+                icon={["▦", "▤", "◈", "⚒"][i] || "▦"}
+                onPress={() => { setCategory(c); setSubCategory("همه"); go("products"); }}
+              />
+            ))}
+            <Text style={s.note}>فهرست کالاهای فروشگاه با گروه‌بندی اصلی و فرعی ثبت شده است.</Text>
+          </>
+        )}
 
-    <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-      {active==="home" && <>
-        <Text style={s.heading}>به ایران سقف خوش آمدید</Text><Text style={s.sub}>کالاهای موردنیاز پروژه‌تان را انتخاب و درخواست سفارش ثبت کنید.</Text>
-        <TouchableOpacity style={s.searchBox} onPress={()=>go("products")}><Text style={s.searchHint}>⌕  جستجوی کالا و محصولات</Text></TouchableOpacity>
-        <View style={s.hero}><Text style={s.eyebrow}>ثبت سفارش آسان</Text><Text style={s.heroTitle}>هر آنچه برای سقف کاذب نیاز دارید</Text><Text style={s.heroText}>محصولات را انتخاب کنید؛ فروشگاه پس از بررسی، قیمت و زمان آماده‌سازی را اعلام می‌کند.</Text><Button title="مشاهده محصولات" onPress={()=>go("products")}/></View>
-        <View style={s.section}><Text style={s.sectionTitle}>دسته‌بندی محصولات</Text><TouchableOpacity onPress={()=>go("products")}><Text style={s.link}>همه محصولات</Text></TouchableOpacity></View>
-        <View style={s.categories}>{CATEGORIES.slice(1).map((c,i)=><TouchableOpacity key={c} style={s.categoryCard} onPress={()=>{setCategory(c);setSubCategory("همه");go("products");}}><Text style={s.categorySymbol}>{["▦","▤","◈","⚒"][i]}</Text><Text style={s.categoryName}>{c}</Text><Text style={s.categoryHint}>مشاهده کالاها ←</Text></TouchableOpacity>)}</View>
-        <Text style={s.note}>فهرست کالاهای فروشگاه با گروه‌بندی اصلی و فرعی ثبت شده است.</Text>
-      </>}
-
-      {active==="products" && <>
-        <Text style={s.heading}>محصولات</Text><Text style={s.sub}>کالاهای موردنیاز را به سبد سفارش اضافه کنید.</Text>
-        <TextInput value={query} onChangeText={setQuery} placeholder="جستجوی نام، کد یا گروه کالا..." placeholderTextColor="#8A929A" style={s.input} textAlign="right"/>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>{CATEGORIES.map(c=><TouchableOpacity key={c} onPress={()=>{setCategory(c);setSubCategory("همه");}} style={[s.chip,category===c&&s.chipOn]}><Text style={[s.chipText,category===c&&s.chipTextOn]}>{c}</Text></TouchableOpacity>)}</ScrollView>
-        {category!=="همه" && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>{["همه زیرگروه‌ها",...Array.from(new Set(products.filter(p=>(p.mainCategory||p.category)===category).map(p=>p.subCategory).filter(Boolean)))].map(sub=><TouchableOpacity key={sub} onPress={()=>setSubCategory(sub==="همه زیرگروه‌ها"?"همه":sub)} style={[s.chip,(subCategory===sub || (sub==="همه زیرگروه‌ها"&&subCategory==="همه"))&&s.chipOn]}><Text style={[s.chipText,(subCategory===sub || (sub==="همه زیرگروه‌ها"&&subCategory==="همه"))&&s.chipTextOn]}>{sub}</Text></TouchableOpacity>)}</ScrollView>}
-        <View style={s.section}><Text style={s.sectionTitle}>{filtered.length} کالا</Text><View style={s.layoutSwitch}><TouchableOpacity onPress={()=>setLayout("grid")}><Text style={[s.layoutText,layout==="grid"&&s.on]}>▦ تصویری</Text></TouchableOpacity><TouchableOpacity onPress={()=>setLayout("list")}><Text style={[s.layoutText,layout==="list"&&s.on]}>☷ فهرستی</Text></TouchableOpacity></View></View>
-        <View style={layout==="grid"?s.productGrid:s.productList}>{filtered.map(p=><ProductCard key={p.id} p={p} layout={layout} quantity={cart[p.id]||0} onQty={handleProductQty}/>)}</View>
-        {!filtered.length && <Text style={s.empty}>کالایی با این مشخصات پیدا نشد.</Text>}
-      </>}
-
-      {active==="cart" && <>
-        <Text style={s.heading}>سبد سفارش</Text><Text style={s.sub}>تعداد کالاها را تغییر دهید یا اقلام موردنیاز را حذف کنید.</Text>
-        {selected.length ? <View style={s.cartPanel}>{selected.map(p=><View key={p.id} style={s.cartProduct}><View style={s.cartProductInfo}><Text style={s.cartName}>{p.name}</Text><Text style={s.cartQty}>{p.unit}</Text></View><Quantity value={cart[p.id]} onMinus={()=>qty(p.id,-1)} onPlus={()=>qty(p.id,1)}/></View>)}<Text style={s.note}>قیمت نمایش داده نمی‌شود؛ فروشنده پس از بررسی اعلام می‌کند.</Text><Button title="ثبت درخواست سفارش" onPress={submit}/><Button title="ادامه انتخاب محصولات" secondary onPress={()=>go("products")}/></View> : <View style={s.emptyCard}><Text style={s.emptyTitle}>سبد سفارش خالی است</Text><Text style={s.productDesc}>از صفحه محصولات، کالاهای موردنیاز را اضافه کنید.</Text><Button title="انتخاب محصولات" onPress={()=>go("products")}/></View>}
-      </>}
-
-      {active==="orders" && <>
-        <Text style={s.heading}>سفارش‌های من</Text><Text style={s.sub}>برای مشاهده جزئیات و پاسخ به پیشنهاد فروشنده، هر سفارش را باز کنید.</Text>
-        {customerOrder ? <View style={s.cartPanel}>
-          <TouchableOpacity onPress={()=>setCustomerOrderId(null)}><Text style={s.link}>← بازگشت به فهرست سفارش‌ها</Text></TouchableOpacity>
-          <Text style={s.orderId}>سفارش {customerOrder.id}</Text><Text style={s.orderStatus}>{customerOrder.status}</Text>
-          {(customerDraft || customerOrder.items).map((it,i)=><View key={i} style={s.cartProduct}>
-            <View style={s.cartProductInfo}><Text style={s.cartName}>{it.name}</Text><Text style={s.cartQty}>تعداد: {it.qty} {it.unit}</Text>
-              {it.unitPrice!=null && <Text style={s.orderItem}>قیمت واحد: {Number(it.unitPrice).toLocaleString("fa-IR")} تومان</Text>}
-              {it.prepDays!=null && <Text style={s.orderItem}>زمان آماده‌سازی: {it.prepDays} روز</Text>}
-              {it.unitPrice!=null && <Text style={s.orderItem}>جمع این قلم: {(it.unitPrice*it.qty).toLocaleString("fa-IR")} تومان</Text>}
+        {active === "products" && (
+          <>
+            <Text weight="extraBold" style={s.heading}>محصولات</Text>
+            <Text style={s.sub}>کالاهای موردنیاز را به سبد سفارش اضافه کنید.</Text>
+            <TextInput value={query} onChangeText={setQuery} placeholder="جستجوی نام، کد یا گروه کالا..." style={{ marginBottom: space.md }} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
+              {CATEGORIES.map((c) => (
+                <TouchableOpacity key={c} onPress={() => { setCategory(c); setSubCategory("همه"); }} style={[s.chip, category === c && s.chipOn]}>
+                  <Text weight={category === c ? "bold" : "regular"} style={[s.chipText, category === c && s.chipTextOn]}>{c}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            <Row between style={{ marginVertical: space.md, width: "100%" }}>
+              <Text weight="bold" style={s.sectionTitle}>{filtered.length} کالا</Text>
+              <Row gap={space.md}>
+                <TouchableOpacity onPress={() => setLayout("grid")}>
+                  <Text weight={layout === "grid" ? "bold" : "regular"} style={layout === "grid" ? s.on : s.layoutText}>▦ تصویری</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => setLayout("list")}>
+                  <Text weight={layout === "list" ? "bold" : "regular"} style={layout === "list" ? s.on : s.layoutText}>☷ فهرستی</Text>
+                </TouchableOpacity>
+              </Row>
+            </Row>
+            <View style={layout === "grid" ? s.productGrid : s.productList}>
+              {filtered.map((p) => (
+                <ProductCard key={p.id} p={p} layout={layout} quantity={cart[p.id] || 0} onQty={handleProductQty} />
+              ))}
             </View>
-            {canCustomerRespond && customerEditing && <View style={{alignItems:"center",gap:6}}>
-              <Quantity value={it.qty} onMinus={()=>updateCustomerDraft(i,{qty:Math.max(1,it.qty-1)})} onPlus={()=>updateCustomerDraft(i,{qty:it.qty+1})}/>
-              <TouchableOpacity onPress={()=>setCustomerDraft(old=>old.filter((_,idx)=>idx!==i))}><Text style={{color:"#C04438",fontSize:10,fontWeight:"800"}}>حذف قلم</Text></TouchableOpacity>
-            </View>}
-          </View>)}
-          {customerOrder.status==="پیشنهاد قیمت و زمان ارسال شد" && customerOrder.items.every(it=>it.unitPrice!=null && it.prepDays!=null) && <>
-            <Text style={s.orderStatus}>مبلغ کل: {customerOrder.items.reduce((sum,it)=>sum+it.unitPrice*it.qty,0).toLocaleString("fa-IR")} تومان</Text>
-          </>}
-          {canCustomerRespond && <View style={s.orderActions}>
-            {!customerEditing ? <>
-              <Button title="تأیید نهایی فاکتور و ثبت سفارش" onPress={acceptCustomerQuote}/>
-              <Button title="ویرایش سفارش" secondary onPress={()=>{setCustomerDraft(customerOrder.items.map(item=>({...item})));setCustomerEditing(true);}}/>
-              <Button title="لغو کامل سفارش" secondary onPress={cancelCustomerOrder}/>
-            </> : <>
-              <Text style={s.note}>تغییرات فقط در پیش‌نویس اعمال می‌شوند و تا زدن دکمه ارسال، برای فروشنده فرستاده نخواهند شد.</Text>
-              <Button title="ارسال تغییرات برای بررسی فروشنده" onPress={saveCustomerChanges} />
-              <Button title="لغو ویرایش و بازگشت به فاکتور اصلی" secondary onPress={()=>{setCustomerDraft(customerOrder.items.map(item=>({...item})));setCustomerEditing(false);}}/>
-            </>}
-          </View>}
-          {customerOrder.status==="تأیید نهایی مشتری" && <Text style={s.note}>این سفارش توسط شما تأیید نهایی شده است؛ امکان ویرایش یا لغو آن از پنل مشتری وجود ندارد.</Text>}
-          {customerOrder.status==="در انتظار بررسی فروشنده" && <Button title="لغو سفارش" secondary onPress={cancelCustomerOrder}/>}
-          {customerOrder.status==="سفارش توسط مشتری لغو شد" && <Text style={s.note}>این سفارش لغو شده است.</Text>}
-          {customerOrder.status==="نیازمند بررسی مجدد فروشنده" && <Text style={s.note}>تغییرات برای بررسی مجدد فروشنده ارسال شده‌اند؛ تا دریافت پیشنهاد جدید امکان ویرایش وجود ندارد.</Text>}
-          {customerOrder.status==="نیازمند بررسی مجدد فروشنده" && <Text style={s.note}>تغییرات برای بررسی مجدد فروشنده ارسال شده‌اند.</Text>}
-        </View> : orders.length ? orders.map(o=><TouchableOpacity key={o.id} onPress={()=>openCustomerOrder(o)} style={s.order}>
-          <View style={s.section}><Text style={s.orderId}>{o.id}</Text><Text style={s.orderDate}>{o.date}</Text></View><Text style={s.orderStatus}>{o.status}</Text><Text style={s.orderItem}>{o.items.length} قلم کالا · مشاهده جزئیات ←</Text>
-        </TouchableOpacity>) : <View style={s.emptyCard}><Text style={s.emptyTitle}>هنوز سفارشی ثبت نکرده‌اید</Text><Text style={s.productDesc}>بعد از انتخاب کالاها، درخواست شما اینجا نمایش داده می‌شود.</Text><Button title="انتخاب محصولات" onPress={()=>go("products")}/></View>}
-      </>}
+            {!filtered.length && <Text style={s.empty}>کالایی با این مشخصات پیدا نشد.</Text>}
+          </>
+        )}
 
-      {active==="tasks" && <>
-        <Text style={s.heading}>کارتابل و اعلان‌ها</Text>
-        <Text style={s.sub}>کارهای نیازمند اقدام و آخرین تغییرات سفارش‌های شما در این بخش جمع شده‌اند.</Text>
-        <View style={s.cartPanel}>
-          <Text style={s.sectionTitle}>کارهای نیازمند اقدام</Text>
-          {orders.filter(o=>o.status==="پیشنهاد قیمت و زمان ارسال شد").map(o=><TouchableOpacity key={o.id} style={s.order} onPress={()=>{openCustomerOrder(o);setActive("orders");}}><Text style={s.orderId}>{o.id}</Text><Text style={s.orderStatus}>بررسی قیمت و تأیید فاکتور</Text><Text style={s.orderItem}>پیشنهاد فروشنده آماده پاسخ‌گویی است ←</Text></TouchableOpacity>)}
-          {orders.filter(o=>o.status==="در انتظار بررسی فروشنده"||o.status==="نیازمند بررسی مجدد فروشنده").map(o=><View key={o.id} style={s.order}><Text style={s.orderId}>{o.id}</Text><Text style={s.orderStatus}>{o.status}</Text><Text style={s.orderItem}>منتظر بررسی فروشنده</Text></View>)}
-          {!orders.some(o=>o.status==="پیشنهاد قیمت و زمان ارسال شد"||o.status==="در انتظار بررسی فروشنده"||o.status==="نیازمند بررسی مجدد فروشنده") && <Text style={s.note}>در حال حاضر کار بازی برای پیگیری وجود ندارد.</Text>}
+        {active === "cart" && (
+          <>
+            <Text weight="extraBold" style={s.heading}>سبد سفارش</Text>
+            <Text style={s.sub}>تعداد کالاها را تغییر دهید یا اقلام موردنیاز را حذف کنید.</Text>
+            {selected.length ? (
+              <Card>
+                {selected.map((p) => (
+                  <View key={p.id} style={s.cartProduct}>
+                    <View style={s.cartProductInfo}>
+                      <Text weight="bold" style={s.cartName}>{p.name}</Text>
+                      <Text style={s.cartQty}>{p.unit}</Text>
+                    </View>
+                    <Quantity value={cart[p.id]} onMinus={() => qty(p.id, -1)} onPlus={() => qty(p.id, 1)} />
+                  </View>
+                ))}
+                <Text style={s.note}>قیمت نمایش داده نمی‌شود؛ فروشنده پس از بررسی اعلام می‌کند.</Text>
+                <Button title="ثبت درخواست سفارش" onPress={submit} />
+                <Button title="ادامه انتخاب محصولات" secondary onPress={() => go("products")} />
+              </Card>
+            ) : (
+              <Card style={{ alignItems: "center" }}>
+                <Text weight="bold" style={s.emptyTitle}>سبد سفارش خالی است</Text>
+                <Text style={s.productDesc}>از صفحه محصولات، کالاهای موردنیاز را اضافه کنید.</Text>
+                <Button title="انتخاب محصولات" onPress={() => go("products")} />
+              </Card>
+            )}
+          </>
+        )}
+
+        {active === "orders" && (
+          <>
+            <Text weight="extraBold" style={s.heading}>سفارش‌های من</Text>
+            <Text style={s.sub}>برای مشاهده جزئیات و پاسخ به پیشنهاد فروشنده، هر سفارش را باز کنید.</Text>
+            {customerOrder ? (
+              <Card>
+                <TouchableOpacity onPress={() => setCustomerOrderId(null)}>
+                  <Text weight="bold" style={s.link}>← بازگشت به فهرست سفارش‌ها</Text>
+                </TouchableOpacity>
+                <Text weight="bold" style={s.orderId}>سفارش {customerOrder.id}</Text>
+                <Text weight="semiBold" style={s.orderStatus}>{customerOrder.status}</Text>
+                {(customerDraft || customerOrder.items).map((it, i) => (
+                  <View key={i} style={s.cartProduct}>
+                    <View style={s.cartProductInfo}>
+                      <Text weight="bold" style={s.cartName}>{it.name}</Text>
+                      <Text style={s.cartQty}>تعداد: {it.qty} {it.unit}</Text>
+                      {it.unitPrice != null && <Text style={s.orderItem}>قیمت واحد: {Number(it.unitPrice).toLocaleString("fa-IR")} تومان</Text>}
+                      {it.prepDays != null && <Text style={s.orderItem}>زمان آماده‌سازی: {it.prepDays} روز</Text>}
+                    </View>
+                    {canCustomerRespond && customerEditing && (
+                      <View style={{ alignItems: "center", gap: 6 }}>
+                        <Quantity value={it.qty} onMinus={() => updateCustomerDraft(i, { qty: Math.max(1, it.qty - 1) })} onPlus={() => updateCustomerDraft(i, { qty: it.qty + 1 })} />
+                        <TouchableOpacity onPress={() => setCustomerDraft((old) => old.filter((_, idx) => idx !== i))}>
+                          <Text weight="bold" style={{ color: colors.danger, fontSize: 10 }}>حذف قلم</Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                  </View>
+                ))}
+                {canCustomerRespond && (
+                  <View style={{ marginTop: space.sm }}>
+                    {!customerEditing ? (
+                      <>
+                        <Button title="تأیید نهایی فاکتور و ثبت سفارش" onPress={acceptCustomerQuote} />
+                        <Button title="ویرایش سفارش" secondary onPress={() => { setCustomerDraft(customerOrder.items.map((item) => ({ ...item }))); setCustomerEditing(true); }} />
+                        <Button title="لغو کامل سفارش" secondary onPress={cancelCustomerOrder} />
+                      </>
+                    ) : (
+                      <>
+                        <Text style={s.note}>تغییرات فقط در پیش‌نویس اعمال می‌شوند و تا زدن دکمه ارسال، برای فروشنده فرستاده نخواهند شد.</Text>
+                        <Button title="ارسال تغییرات برای بررسی فروشنده" onPress={saveCustomerChanges} />
+                        <Button title="لغو ویرایش و بازگشت به فاکتور اصلی" secondary onPress={() => { setCustomerDraft(customerOrder.items.map((item) => ({ ...item }))); setCustomerEditing(false); }} />
+                      </>
+                    )}
+                  </View>
+                )}
+                {customerOrder.status === "در انتظار بررسی فروشنده" && (
+                  <Button title="لغو سفارش" secondary onPress={cancelCustomerOrder} />
+                )}
+              </Card>
+            ) : orders.length ? (
+              orders.map((o) => (
+                <ListCard key={o.id} title={o.id} subtitle={`${o.status} · ${o.date}`} icon="▤" onPress={() => openCustomerOrder(o)} />
+              ))
+            ) : (
+              <Card style={{ alignItems: "center" }}>
+                <Text weight="bold" style={s.emptyTitle}>هنوز سفارشی ثبت نکرده‌اید</Text>
+                <Button title="انتخاب محصولات" onPress={() => go("products")} />
+              </Card>
+            )}
+          </>
+        )}
+
+        {active === "tasks" && (
+          <>
+            <Text weight="extraBold" style={s.heading}>کارتابل و اعلان‌ها</Text>
+            <Text style={s.sub}>کارهای نیازمند اقدام و آخرین تغییرات سفارش‌های شما.</Text>
+            <Card style={{ marginBottom: space.md }}>
+              <Text weight="bold" style={s.sectionTitle}>کارهای نیازمند اقدام</Text>
+              {orders.filter((o) => o.status === "پیشنهاد قیمت و زمان ارسال شد").map((o) => (
+                <ListCard key={o.id} title={o.id} subtitle="بررسی قیمت و تأیید فاکتور" icon="!" onPress={() => { openCustomerOrder(o); setActive("orders"); }} />
+              ))}
+              {!orders.some((o) => o.status === "پیشنهاد قیمت و زمان ارسال شد") && (
+                <Text style={s.note}>در حال حاضر کار بازی برای پیگیری وجود ندارد.</Text>
+              )}
+            </Card>
+            <Card>
+              <Row between style={{ width: "100%", marginBottom: space.md }}>
+                <Text weight="bold" style={s.sectionTitle}>آخرین اعلان‌ها</Text>
+                <TouchableOpacity onPress={() => markNotificationsRead("customer")}>
+                  <Text weight="bold" style={s.link}>خوانده‌شد</Text>
+                </TouchableOpacity>
+              </Row>
+              {notifications.filter((n) => n.audience === "all" || n.audience === "customer").map((n) => (
+                <View key={n.id} style={s.noticeItem}>
+                  <Text weight="bold" style={s.orderId}>{n.title}</Text>
+                  <Text style={s.orderItem}>{n.body}</Text>
+                  <Text style={s.note}>{n.date}{n.read ? " · خوانده‌شده" : " · جدید"}</Text>
+                </View>
+              ))}
+              {!notifications.filter((n) => n.audience === "all" || n.audience === "customer").length && (
+                <Text style={s.note}>هنوز اعلانی ثبت نشده است.</Text>
+              )}
+            </Card>
+          </>
+        )}
+
+        {active === "account" && (
+          <>
+            <Text weight="extraBold" style={s.heading}>حساب کاربری مشتری</Text>
+            <Card>
+              <Text weight="bold" style={s.sub}>{customerSession?.user?.fullName || "کاربر ایران سقف"}</Text>
+              <Text style={s.note}>شماره موبایل: {customerSession?.user?.phone || "—"}</Text>
+              <Text style={s.note}>وضعیت تأیید شماره: {customerSession?.user?.phoneVerified ? "تأییدشده" : "تأییدنشده"}</Text>
+              <Button title="خروج از حساب" secondary onPress={leaveCustomer} />
+            </Card>
+          </>
+        )}
+
+        {!!notice && (
+          <TouchableOpacity onPress={() => setNotice("")} style={s.notice}>
+            <Text weight="semiBold" style={s.noticeText}>{notice} ×</Text>
+          </TouchableOpacity>
+        )}
+      </ScrollView>
+
+      {active === "products" && cartCount > 0 && (
+        <View style={s.stickyCart}>
+          <View style={s.stickyCartCount}>
+            <Text weight="bold" style={s.stickyCartCountText}>{cartCount}</Text>
+          </View>
+          <TouchableOpacity style={s.stickyCartMain} onPress={() => go("cart")}>
+            <Text weight="bold" style={s.stickyCartLabel}>مشاهده سبد سفارش</Text>
+            <Text weight="semiBold" style={s.stickyCartAction}>بررسی و ثبت سفارش ←</Text>
+          </TouchableOpacity>
         </View>
-        <View style={s.cartPanel}>
-          <View style={s.section}><Text style={s.sectionTitle}>آخرین اعلان‌ها</Text><TouchableOpacity onPress={()=>markNotificationsRead("customer")}><Text style={s.link}>علامت‌گذاری همه به‌عنوان خوانده‌شده</Text></TouchableOpacity></View>
-          {notifications.filter(n=>n.audience==="all"||n.audience==="customer").length ? notifications.filter(n=>n.audience==="all"||n.audience==="customer").map(n=><View key={n.id} style={s.order}><Text style={s.orderId}>{n.title}</Text><Text style={s.orderItem}>{n.body}</Text><Text style={s.orderDate}>{n.date}{n.read?" · خوانده‌شده":" · جدید"}</Text></View>) : <Text style={s.note}>هنوز اعلانی ثبت نشده است.</Text>}
-        </View>
-      </>}
-      {active==="account" && <><Text style={s.heading}>حساب کاربری مشتری</Text><Text style={s.sub}>{customerSession?.user?.fullName || "کاربر ایران سقف"}</Text><Text style={s.note}>شماره موبایل: {customerSession?.user?.phone || "—"}</Text><Text style={s.note}>وضعیت تأیید شماره: {customerSession?.user?.phoneVerified ? "تأییدشده" : "تأییدنشده"}</Text><Button title="خروج از حساب" secondary onPress={leaveCustomer}/></>}
-      {!!notice && <TouchableOpacity onPress={()=>setNotice("")} style={s.notice}><Text style={s.noticeText}>{notice}  ×</Text></TouchableOpacity>}
-    </ScrollView>
+      )}
 
-    {active==="products" && cartCount>0 && <View style={s.stickyCart}>
-      <View style={s.stickyCartCount}><Text style={s.stickyCartCountText}>{cartCount}</Text></View>
-      <TouchableOpacity style={s.stickyCartMain} onPress={()=>go("cart")}><Text style={s.stickyCartLabel}>مشاهده سبد سفارش</Text><Text style={s.stickyCartAction}>بررسی و ثبت سفارش ←</Text></TouchableOpacity>
-    </View>}
-
-    <View style={s.nav}>{TABS.map(([key,label,icon])=><TouchableOpacity accessibilityRole="button" key={key} style={s.tab} onPress={()=>go(key)}><Text style={[s.tabIcon,active===key&&s.on]}>{icon}</Text><Text style={[s.tabLabel,active===key&&s.on]}>{label}</Text></TouchableOpacity>)}</View>
-  </SafeAreaView>;
+      <View style={s.nav}>
+        {TABS.map(([key, label, icon]) => (
+          <TouchableOpacity key={key} style={s.tab} onPress={() => go(key)}>
+            <Text style={[s.tabIcon, active === key && s.on]}>{icon}</Text>
+            <Text weight={active === key ? "bold" : "regular"} style={[s.tabLabel, active === key && s.on]}>{label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+    </SafeAreaView>
+  );
 }
 
-export default function App(){ return <SafeAreaProvider><MainApp/></SafeAreaProvider>; }
+export default function App() {
+  const [fontsLoaded] = useFonts({
+    Vazirmatn_400Regular,
+    Vazirmatn_500Medium,
+    Vazirmatn_600SemiBold,
+    Vazirmatn_700Bold,
+    Vazirmatn_800ExtraBold,
+  });
 
-const s=StyleSheet.create({
-  safe:{flex:1,backgroundColor:"#F4F5F6"},
-  header:{backgroundColor:DARK,minHeight:72,paddingHorizontal:16,paddingVertical:10,flexDirection:ROW,alignItems:"center",justifyContent:"space-between"},
-  brandWrap:{alignItems:ALIGN_END,flexShrink:1},brand:{color:"#fff",fontSize:21,fontWeight:"900",textAlign:"right",width:"100%"},caption:{color:"#C2C7CC",fontSize:10,marginTop:2,textAlign:"right"},
-  cartTop:{backgroundColor:"#343B43",borderRadius:12,paddingHorizontal:11,paddingVertical:9,flexDirection:ROW,alignItems:"center",gap:8},cartTopText:{color:"#fff",fontSize:11,fontWeight:"700"},topCount:{minWidth:23,height:23,borderRadius:12,backgroundColor:ORANGE,alignItems:"center",justifyContent:"center",paddingHorizontal:5},topCountText:{color:"#fff",fontSize:11,fontWeight:"900"},
-  scroller:{flex:1},content:{paddingHorizontal:15,paddingTop:15,paddingBottom:20},
-  heading:{color:DARK,fontSize:23,fontWeight:"900",textAlign:"right",alignSelf:"stretch",width:"100%"},sub:{color:"#737C85",fontSize:12,marginTop:6,marginBottom:16,textAlign:"right",lineHeight:20,alignSelf:"stretch",width:"100%"},
-  searchBox:{backgroundColor:"#fff",borderRadius:13,borderWidth:1,borderColor:"#E5E8EA",padding:15},searchHint:{color:"#8A929A",textAlign:"right",fontSize:13,width:"100%"},
-  hero:{backgroundColor:DARK,borderRadius:18,padding:18,marginTop:15,alignItems:ALIGN_END},eyebrow:{color:ORANGE,textAlign:"right",alignSelf:"stretch",fontWeight:"800",fontSize:12,width:"100%"},heroTitle:{color:"#fff",fontSize:19,fontWeight:"900",textAlign:"right",alignSelf:"stretch",marginTop:8,width:"100%"},heroText:{color:"#D2D6DA",fontSize:12,lineHeight:22,textAlign:"right",alignSelf:"stretch",marginTop:8,width:"100%"},
-  button:{backgroundColor:ORANGE,minHeight:43,borderRadius:11,alignItems:"center",justifyContent:"center",paddingHorizontal:14,marginTop:12},buttonSmall:{minHeight:35,marginTop:8,paddingHorizontal:10},buttonSecondary:{backgroundColor:"#EEF0F2"},buttonText:{color:"#fff",fontWeight:"800",fontSize:12},buttonSecondaryText:{color:DARK},
-  section:{flexDirection:ROW,justifyContent:"space-between",alignItems:"center",marginTop:20,marginBottom:11},sectionTitle:{color:DARK,fontSize:14,fontWeight:"900",textAlign:"right"},link:{color:ORANGE,fontSize:12,fontWeight:"800"},
-  categories:{flexDirection:ROW,flexWrap:"wrap",justifyContent:"space-between"},categoryCard:{width:"48.5%",backgroundColor:"#fff",borderWidth:1,borderColor:"#E7E9EB",borderRadius:15,padding:12,marginBottom:10,alignItems:ALIGN_END},categorySymbol:{color:ORANGE,fontSize:24},categoryName:{color:DARK,fontSize:12,fontWeight:"800",marginTop:7,textAlign:"right",width:"100%"},categoryHint:{color:"#8A929A",fontSize:10,marginTop:5,textAlign:"right",width:"100%"},note:{color:"#89919A",fontSize:10,lineHeight:18,textAlign:"right",marginTop:12,width:"100%"},
-  input:{backgroundColor:"#fff",borderWidth:1,borderColor:"#E2E5E8",borderRadius:12,minHeight:47,paddingHorizontal:13,color:DARK},chips:{gap:8,paddingVertical:13},chip:{borderWidth:1,borderColor:"#E0E3E5",borderRadius:20,paddingHorizontal:13,paddingVertical:8,backgroundColor:"#fff"},chipOn:{backgroundColor:DARK,borderColor:DARK},chipText:{fontSize:11,color:"#68717A"},chipTextOn:{color:"#fff",fontWeight:"800"},layoutSwitch:{flexDirection:ROW,gap:12},layoutText:{fontSize:10,color:"#9299A1"},on:{color:ORANGE,fontWeight:"900"},
-  productGrid:{flexDirection:ROW,flexWrap:"wrap",justifyContent:"space-between"},productList:{gap:10},product:{width:"48.5%",backgroundColor:"#fff",borderRadius:14,borderWidth:1,borderColor:"#E6E8EA",overflow:"hidden",marginBottom:10},productRow:{width:"100%",flexDirection:ROW,marginBottom:0},visual:{height:108,aspectRatio:1.15,backgroundColor:"#E9ECEF",alignItems:"center",justifyContent:"center",overflow:"hidden",padding:7},visualList:{width:108,height:108,aspectRatio:undefined,flexShrink:0},visualFrame:{width:"100%",height:"100%",borderRadius:9,backgroundColor:"#E1E5E8",alignItems:"center",justifyContent:"center",overflow:"hidden"},visualIcon:{fontSize:29,color:"#9BA3AA"},visualHint:{fontSize:9,color:"#68717A",marginTop:3,textAlign:"center"},productInfo:{flex:1,padding:10,alignItems:ALIGN_END},productCategory:{color:ORANGE,fontSize:9,fontWeight:"800",textAlign:"right",width:"100%"},productName:{color:DARK,fontSize:12,fontWeight:"900",textAlign:"right",marginTop:4,width:"100%"},productDesc:{color:"#7B858E",fontSize:10,lineHeight:17,textAlign:"right",marginTop:4,width:"100%"},unit:{color:"#68717A",fontSize:10,marginTop:5,textAlign:"right",width:"100%"},qtyRow:{flexDirection:ROW,alignItems:"center",gap:10,marginTop:9},qtyBtn:{width:30,height:30,borderRadius:9,backgroundColor:"#FFF0E5",alignItems:"center",justifyContent:"center"},qtyBtnText:{color:ORANGE,fontSize:19,fontWeight:"900"},qtyValue:{color:DARK,fontSize:13,fontWeight:"900"},empty:{textAlign:"center",color:"#7B858E",padding:24},
-  cartPanel:{backgroundColor:"#fff",borderRadius:15,padding:14,marginTop:12,borderWidth:1,borderColor:"#E6E8EA"},orderActions:{marginTop:8},cartProduct:{flexDirection:ROW,alignItems:"center",justifyContent:"space-between",paddingVertical:12,borderBottomWidth:1,borderBottomColor:"#F0F1F2"},cartProductInfo:{flex:1,alignItems:ALIGN_END,paddingStart:10},cartName:{color:DARK,fontSize:11,flex:1,textAlign:"right"},cartQty:{color:"#68717A",fontSize:10,marginTop:3},stickyCart:{minHeight:62,backgroundColor:DARK,paddingHorizontal:13,paddingVertical:8,flexDirection:ROW,alignItems:"center",gap:11},stickyCartCount:{width:34,height:34,borderRadius:17,backgroundColor:ORANGE,alignItems:"center",justifyContent:"center"},stickyCartCountText:{color:"#fff",fontWeight:"900",fontSize:13},stickyCartMain:{flex:1,alignItems:ALIGN_END},stickyCartLabel:{color:"#fff",fontWeight:"800",fontSize:12},stickyCartAction:{color:"#FFC18F",fontSize:10,fontWeight:"800",marginTop:3},
-  sellerEntry:{backgroundColor:"#fff",borderRadius:15,padding:14,marginTop:18,borderWidth:1,borderColor:"#E6E8EA"},sellerEntryTitle:{color:DARK,fontSize:14,fontWeight:"900",textAlign:"right"},sellerEntryText:{color:"#737C85",fontSize:11,lineHeight:19,textAlign:"right",marginTop:5},
-  emptyCard:{backgroundColor:"#fff",borderRadius:16,padding:20,alignItems:"center",marginTop:16},emptyTitle:{color:DARK,fontSize:15,fontWeight:"900",marginBottom:8},order:{backgroundColor:"#fff",borderRadius:15,padding:14,marginBottom:10,borderWidth:1,borderColor:"#E6E8EA"},orderId:{color:DARK,fontWeight:"900",fontSize:12},orderDate:{color:"#89919A",fontSize:10},orderStatus:{color:ORANGE,fontSize:11,fontWeight:"800",textAlign:"right",marginBottom:8},orderItem:{color:"#59636D",fontSize:11,textAlign:"right",lineHeight:21},notice:{backgroundColor:"#FFF1E7",borderRadius:10,padding:12,marginTop:14},noticeText:{color:"#8B4A1D",fontSize:11,textAlign:"right"},
-  nav:{flexDirection:ROW,backgroundColor:"#fff",borderTopWidth:1,borderTopColor:"#E8EAEC",minHeight:58,paddingVertical:5},tab:{flex:1,minHeight:46,alignItems:"center",justifyContent:"center"},tabIcon:{color:"#9299A1",fontSize:19,marginBottom:1},tabLabel:{color:"#9299A1",fontSize:10,fontWeight:"600"}
+  if (!fontsLoaded) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg }}>
+        <ActivityIndicator color={colors.orange} size="large" />
+      </View>
+    );
+  }
+
+  return (
+    <SafeAreaProvider>
+      <MainApp />
+    </SafeAreaProvider>
+  );
+}
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.bg },
+  scroller: { flex: 1 },
+  content: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xl },
+  roleWrap: { flex: 1, justifyContent: "center", padding: space.xl },
+  roleHero: { backgroundColor: colors.dark, marginBottom: space.lg, alignItems: ALIGN_END },
+  roleEyebrow: { color: colors.orange, fontSize: 12, width: "100%", textAlign: "right" },
+  roleTitle: { color: colors.white, fontSize: 28, marginTop: space.sm, width: "100%", textAlign: "right" },
+  roleSub: { color: "#D2D6DA", fontSize: 13, lineHeight: 22, marginTop: space.sm, width: "100%", textAlign: "right" },
+  roleNote: { ...textBase, color: colors.textMuted, fontSize: 11, lineHeight: 18, marginTop: space.md, width: "100%" },
+  chipBtn: { backgroundColor: colors.darkSoft, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: 10, flexDirection: ROW, alignItems: "center", gap: space.sm },
+  chipBtnText: { color: colors.white, fontSize: 11 },
+  badge: { minWidth: 22, height: 22, borderRadius: 11, backgroundColor: colors.orange, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
+  badgeText: { color: colors.white, fontSize: 11 },
+  heading: { fontSize: 24, width: "100%", textAlign: "right", color: colors.text },
+  sub: { ...textBase, color: colors.textSecondary, fontSize: 13, marginTop: space.sm, marginBottom: space.lg, width: "100%" },
+  searchBox: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: space.lg, ...shadow },
+  searchHint: { ...textBase, color: colors.textMuted, fontSize: 13, width: "100%" },
+  hero: { backgroundColor: colors.dark, marginTop: space.lg, alignItems: ALIGN_END },
+  eyebrow: { color: colors.orange, fontSize: 12, width: "100%", textAlign: "right" },
+  heroTitle: { color: colors.white, fontSize: 18, marginTop: space.sm, width: "100%", textAlign: "right" },
+  heroText: { color: "#D2D6DA", fontSize: 12, lineHeight: 22, marginTop: space.sm, width: "100%", textAlign: "right" },
+  sectionTitle: { ...textBase, fontFamily: font.bold, fontSize: 15, color: colors.text },
+  link: { color: colors.orange, fontSize: 12 },
+  note: { ...textBase, color: colors.textMuted, fontSize: 11, lineHeight: 18, marginTop: space.md, width: "100%" },
+  chips: { gap: space.sm, paddingVertical: space.sm },
+  chip: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.full, paddingHorizontal: space.lg, paddingVertical: space.sm, backgroundColor: colors.surface },
+  chipOn: { backgroundColor: colors.dark, borderColor: colors.dark },
+  chipText: { fontSize: 12, color: colors.textSecondary },
+  chipTextOn: { color: colors.white },
+  layoutText: { fontSize: 11, color: colors.textMuted },
+  on: { color: colors.orange },
+  productGrid: { flexDirection: ROW, flexWrap: "wrap", justifyContent: "space-between" },
+  productList: { gap: space.md },
+  product: { width: "48.5%", padding: 0, overflow: "hidden", marginBottom: space.md },
+  productRow: { width: "100%", flexDirection: ROW, marginBottom: 0 },
+  visual: { height: 108, backgroundColor: "#E9ECEF", alignItems: "center", justifyContent: "center", padding: space.sm },
+  visualList: { width: 108, height: 108, flexShrink: 0 },
+  visualFrame: { width: "100%", height: "100%", borderRadius: radius.sm, backgroundColor: "#E1E5E8", alignItems: "center", justifyContent: "center" },
+  visualIcon: { fontSize: 28, color: "#9BA3AA" },
+  visualHint: { fontSize: 9, color: colors.textSecondary, marginTop: 3, textAlign: "center" },
+  productInfo: { flex: 1, padding: space.md, alignItems: ALIGN_END },
+  productCategory: { color: colors.orange, fontSize: 10, width: "100%", textAlign: "right" },
+  productName: { fontSize: 13, marginTop: 4, width: "100%", textAlign: "right" },
+  productDesc: { ...textBase, color: colors.textSecondary, fontSize: 11, lineHeight: 18, marginTop: 4, width: "100%" },
+  unit: { ...textBase, color: colors.textSecondary, fontSize: 11, marginTop: 4, width: "100%" },
+  qtyRow: { flexDirection: ROW, alignItems: "center", gap: space.md, marginTop: space.sm },
+  qtyBtn: { width: 32, height: 32, borderRadius: radius.sm, backgroundColor: colors.orangeSoft, alignItems: "center", justifyContent: "center" },
+  qtyBtnText: { color: colors.orange, fontSize: 18 },
+  qtyValue: { color: colors.text, fontSize: 14 },
+  empty: { textAlign: "center", color: colors.textSecondary, padding: space.xl },
+  emptyTitle: { fontSize: 15, marginBottom: space.sm, textAlign: "center" },
+  cartProduct: { flexDirection: ROW, alignItems: "center", justifyContent: "space-between", paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.borderSoft },
+  cartProductInfo: { flex: 1, alignItems: ALIGN_END, paddingStart: space.md },
+  cartName: { fontSize: 13, width: "100%", textAlign: "right" },
+  cartQty: { ...textBase, color: colors.textSecondary, fontSize: 11, marginTop: 3, width: "100%" },
+  stickyCart: { minHeight: 62, backgroundColor: colors.dark, paddingHorizontal: space.lg, paddingVertical: space.sm, flexDirection: ROW, alignItems: "center", gap: space.md },
+  stickyCartCount: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.orange, alignItems: "center", justifyContent: "center" },
+  stickyCartCountText: { color: colors.white, fontSize: 13 },
+  stickyCartMain: { flex: 1, alignItems: ALIGN_END },
+  stickyCartLabel: { color: colors.white, fontSize: 13 },
+  stickyCartAction: { color: "#FFC18F", fontSize: 11, marginTop: 2 },
+  orderId: { fontSize: 13, width: "100%", textAlign: "right" },
+  orderStatus: { color: colors.orange, fontSize: 12, marginVertical: space.sm, width: "100%", textAlign: "right" },
+  orderItem: { ...textBase, color: colors.textSecondary, fontSize: 12, width: "100%" },
+  noticeItem: { marginBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.borderSoft, paddingBottom: space.sm },
+  notice: { backgroundColor: colors.orangeSoft, borderRadius: radius.md, padding: space.md, marginTop: space.lg },
+  noticeText: { color: "#8B4A1D", fontSize: 12, width: "100%", textAlign: "right" },
+  nav: { flexDirection: ROW, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.borderSoft, minHeight: 58, paddingVertical: 4 },
+  tab: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  tabIcon: { color: colors.textMuted, fontSize: 18, marginBottom: 1 },
+  tabLabel: { color: colors.textMuted, fontSize: 10 },
 });
