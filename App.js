@@ -3,8 +3,9 @@ import { useFonts } from "@expo-google-fonts/vazirmatn/useFonts";
 import { Vazirmatn_300Light, Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold } from "@expo-google-fonts/vazirmatn";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { KeyboardAvoidingView, Platform } from "react-native";
-import { I18nManager, ScrollView, StatusBar, StyleSheet, Text as NativeText, TextInput as NativeTextInput, TouchableOpacity, View } from "react-native";
+import { I18nManager, ScrollView, StatusBar, StyleSheet, Text as NativeText, TouchableOpacity, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { RTLText as Text, RTLTextInput as TextInput } from "./src/components/RTL";
 import AuthScreen from "./src/screens/AuthScreen";
 import WelcomeScreen from "./src/screens/WelcomeScreen";
 import { signOut } from "./src/services/auth";
@@ -13,11 +14,6 @@ import { colors, spacing, surfaces } from "./src/theme";
 
 I18nManager.allowRTL(true);
 I18nManager.forceRTL(true);
-
-// Apply Persian RTL defaults to every text node and input, including nested cards.
-function fontFamilyForWeight(weight) { const value = Number(weight || 400); return value >= 700 ? "Vazirmatn_700Bold" : value >= 500 ? "Vazirmatn_500Medium" : value <= 300 ? "Vazirmatn_300Light" : "Vazirmatn_400Regular"; }
-function Text({ style, ...props }) { const flat = StyleSheet.flatten(style) || {}; return <NativeText {...props} style={[style, { textAlign: "right", writingDirection: "rtl", fontFamily: fontFamilyForWeight(flat.fontWeight), fontSize: Math.max(Number(flat.fontSize || 14), 12) }]} />; }
-function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[style, { textAlign: "right", writingDirection: "rtl", fontFamily: "Vazirmatn_400Regular" }]} />; }
 
 class AppErrorBoundary extends Component {
   constructor(props) { super(props); this.state = { error: null }; }
