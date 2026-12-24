@@ -8,12 +8,21 @@ import { signOut } from "./src/services/auth";
 import SellerPanel from "./src/screens/SellerPanel";
 
 I18nManager.allowRTL(true);
-// Explicit RTL styles below — forceRTL is unreliable in standalone APK
-I18nManager.forceRTL(false);
+// Do not call forceRTL — device/app may already be RTL. Styles adapt below.
 
-// Apply Persian RTL defaults to every text node and input, including nested cards.
-function Text({ style, ...props }) { return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />; }
-function TextInput({ style, ...props }) { return <NativeTextInput {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />; }
+// Adaptive visual-RTL: works whether I18nManager.isRTL is true or false.
+const IS_RTL = I18nManager.isRTL;
+const ROW = IS_RTL ? "row" : "row-reverse"; // first child -> visual RIGHT
+const ALIGN_END = IS_RTL ? "flex-start" : "flex-end"; // stick to visual RIGHT
+const ALIGN_START = IS_RTL ? "flex-end" : "flex-start";
+
+// Persian text always physical-right aligned
+function Text({ style, ...props }) {
+  return <NativeText {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />;
+}
+function TextInput({ style, ...props }) {
+  return <NativeTextInput {...props} style={[{ textAlign: "right", writingDirection: "rtl" }, style]} />;
+}
 
 const ORANGE = "#F07824";
 const DARK = "#20252B";
@@ -147,20 +156,20 @@ function MainApp() {
   if (!role) return <SafeAreaView style={s.safe} edges={["top","right","bottom","left"]}>
     <StatusBar barStyle="light-content" backgroundColor={DARK} translucent={false}/>
     <View style={{flex:1,justifyContent:"center",padding:22}}>
-      <View style={{backgroundColor:DARK,borderRadius:20,padding:22,alignItems:"flex-end"}}>
-        <Text style={{color:ORANGE,fontSize:12,fontWeight:"900"}}>IRAN SAGHF</Text>
-        <Text style={{color:"#fff",fontSize:26,fontWeight:"900",marginTop:8}}>ایران سقف</Text>
-        <Text style={{color:"#D2D6DA",fontSize:12,textAlign:"right",lineHeight:22,marginTop:8}}>برای ورود به محیط آزمایشی، فضای موردنظر را انتخاب کنید.</Text>
+      <View style={{backgroundColor:DARK,borderRadius:20,padding:22,alignItems:ALIGN_END}}>
+        <Text style={{color:ORANGE,fontSize:12,fontWeight:"900",width:"100%",textAlign:"right"}}>IRAN SAGHF</Text>
+        <Text style={{color:"#fff",fontSize:26,fontWeight:"900",marginTop:8,width:"100%",textAlign:"right"}}>ایران سقف</Text>
+        <Text style={{color:"#D2D6DA",fontSize:12,textAlign:"right",lineHeight:22,marginTop:8,width:"100%"}}>برای ورود به محیط آزمایشی، فضای موردنظر را انتخاب کنید.</Text>
       </View>
-      <TouchableOpacity onPress={()=>{setRole("customer-auth");setActive("home");}} style={{backgroundColor:"#fff",borderRadius:16,padding:18,marginTop:16,borderWidth:1,borderColor:"#E2E5E8",alignItems:"flex-end"}}>
-        <Text style={{color:DARK,fontSize:17,fontWeight:"900"}}>پنل مشتری</Text>
-        <Text style={{color:"#737C85",fontSize:11,marginTop:5}}>مشاهده کالاها، سبد خرید و ثبت و پیگیری سفارش</Text>
+      <TouchableOpacity onPress={()=>{setRole("customer-auth");setActive("home");}} style={{backgroundColor:"#fff",borderRadius:16,padding:18,marginTop:16,borderWidth:1,borderColor:"#E2E5E8",alignItems:ALIGN_END}}>
+        <Text style={{color:DARK,fontSize:17,fontWeight:"900",width:"100%",textAlign:"right"}}>پنل مشتری</Text>
+        <Text style={{color:"#737C85",fontSize:11,marginTop:5,width:"100%",textAlign:"right"}}>مشاهده کالاها، سبد خرید و ثبت و پیگیری سفارش</Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={()=>{setRole("seller-auth");setActive("seller");}} style={{backgroundColor:"#FFF1E7",borderRadius:16,padding:18,marginTop:12,borderWidth:1,borderColor:"#F5D4BD",alignItems:"flex-end"}}>
-        <Text style={{color:DARK,fontSize:17,fontWeight:"900"}}>پنل فروشنده</Text>
-        <Text style={{color:"#8B4A1D",fontSize:11,marginTop:5}}>مدیریت درخواست‌ها، قیمت‌گذاری و زمان آماده‌سازی</Text>
+      <TouchableOpacity onPress={()=>{setRole("seller-auth");setActive("seller");}} style={{backgroundColor:"#FFF1E7",borderRadius:16,padding:18,marginTop:12,borderWidth:1,borderColor:"#F5D4BD",alignItems:ALIGN_END}}>
+        <Text style={{color:DARK,fontSize:17,fontWeight:"900",width:"100%",textAlign:"right"}}>پنل فروشنده</Text>
+        <Text style={{color:"#8B4A1D",fontSize:11,marginTop:5,width:"100%",textAlign:"right"}}>مدیریت درخواست‌ها، قیمت‌گذاری و زمان آماده‌سازی</Text>
       </TouchableOpacity>
-      <Text style={{color:"#89919A",fontSize:10,lineHeight:18,textAlign:"right",marginTop:16}}>ورود به پنل فروشنده فقط با حسابی امکان‌پذیر است که مدیر اصلی در سامانه مجوز داده باشد.</Text>
+      <Text style={{color:"#89919A",fontSize:10,lineHeight:18,textAlign:"right",marginTop:16,width:"100%"}}>ورود به پنل فروشنده فقط با حسابی امکان‌پذیر است که مدیر اصلی در سامانه مجوز داده باشد.</Text>
     </View>
   </SafeAreaView>;
 
@@ -199,7 +208,7 @@ function MainApp() {
       <TouchableOpacity accessibilityRole="button" style={s.cartTop} onPress={()=>go("cart")}><Text style={s.cartTopText}>سبد سفارش</Text><View style={s.topCount}><Text style={s.topCountText}>{cartCount}</Text></View></TouchableOpacity>
     </View>
 
-    <ScrollView style={s.scroller} contentContainerStyle={[s.content,{direction:"rtl"}]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.scroller} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       {active==="home" && <>
         <Text style={s.heading}>به ایران سقف خوش آمدید</Text><Text style={s.sub}>کالاهای موردنیاز پروژه‌تان را انتخاب و درخواست سفارش ثبت کنید.</Text>
         <TouchableOpacity style={s.searchBox} onPress={()=>go("products")}><Text style={s.searchHint}>⌕  جستجوی کالا و محصولات</Text></TouchableOpacity>
@@ -294,21 +303,21 @@ function MainApp() {
 export default function App(){ return <SafeAreaProvider><MainApp/></SafeAreaProvider>; }
 
 const s=StyleSheet.create({
-  safe:{flex:1,backgroundColor:"#F4F5F6",direction:"rtl"},
-  header:{backgroundColor:DARK,minHeight:72,paddingHorizontal:16,paddingVertical:10,flexDirection:"row-reverse",alignItems:"center",justifyContent:"space-between"},
-  brandWrap:{alignItems:"flex-end",flexShrink:1},brand:{color:"#fff",fontSize:21,fontWeight:"900",textAlign:"right"},caption:{color:"#C2C7CC",fontSize:10,marginTop:2,textAlign:"right"},
-  cartTop:{backgroundColor:"#343B43",borderRadius:12,paddingHorizontal:11,paddingVertical:9,flexDirection:"row-reverse",alignItems:"center",gap:8},cartTopText:{color:"#fff",fontSize:11,fontWeight:"700"},topCount:{minWidth:23,height:23,borderRadius:12,backgroundColor:ORANGE,alignItems:"center",justifyContent:"center",paddingHorizontal:5},topCountText:{color:"#fff",fontSize:11,fontWeight:"900"},
-  scroller:{flex:1},content:{paddingHorizontal:15,paddingTop:15,paddingBottom:20,direction:"rtl"},
-  heading:{color:DARK,fontSize:23,fontWeight:"900",textAlign:"right"},sub:{color:"#737C85",fontSize:12,marginTop:6,marginBottom:16,textAlign:"right",lineHeight:20},
-  searchBox:{backgroundColor:"#fff",borderRadius:13,borderWidth:1,borderColor:"#E5E8EA",padding:15},searchHint:{color:"#8A929A",textAlign:"right",fontSize:13},
-  hero:{backgroundColor:DARK,borderRadius:18,padding:18,marginTop:15,alignItems:"flex-end"},eyebrow:{color:ORANGE,textAlign:"right",alignSelf:"stretch",fontWeight:"800",fontSize:12},heroTitle:{color:"#fff",fontSize:19,fontWeight:"900",textAlign:"right",alignSelf:"stretch",marginTop:8},heroText:{color:"#D2D6DA",fontSize:12,lineHeight:22,textAlign:"right",alignSelf:"stretch",marginTop:8},
+  safe:{flex:1,backgroundColor:"#F4F5F6"},
+  header:{backgroundColor:DARK,minHeight:72,paddingHorizontal:16,paddingVertical:10,flexDirection:ROW,alignItems:"center",justifyContent:"space-between"},
+  brandWrap:{alignItems:ALIGN_END,flexShrink:1},brand:{color:"#fff",fontSize:21,fontWeight:"900",textAlign:"right",width:"100%"},caption:{color:"#C2C7CC",fontSize:10,marginTop:2,textAlign:"right"},
+  cartTop:{backgroundColor:"#343B43",borderRadius:12,paddingHorizontal:11,paddingVertical:9,flexDirection:ROW,alignItems:"center",gap:8},cartTopText:{color:"#fff",fontSize:11,fontWeight:"700"},topCount:{minWidth:23,height:23,borderRadius:12,backgroundColor:ORANGE,alignItems:"center",justifyContent:"center",paddingHorizontal:5},topCountText:{color:"#fff",fontSize:11,fontWeight:"900"},
+  scroller:{flex:1},content:{paddingHorizontal:15,paddingTop:15,paddingBottom:20},
+  heading:{color:DARK,fontSize:23,fontWeight:"900",textAlign:"right",alignSelf:"stretch",width:"100%"},sub:{color:"#737C85",fontSize:12,marginTop:6,marginBottom:16,textAlign:"right",lineHeight:20,alignSelf:"stretch",width:"100%"},
+  searchBox:{backgroundColor:"#fff",borderRadius:13,borderWidth:1,borderColor:"#E5E8EA",padding:15},searchHint:{color:"#8A929A",textAlign:"right",fontSize:13,width:"100%"},
+  hero:{backgroundColor:DARK,borderRadius:18,padding:18,marginTop:15,alignItems:ALIGN_END},eyebrow:{color:ORANGE,textAlign:"right",alignSelf:"stretch",fontWeight:"800",fontSize:12,width:"100%"},heroTitle:{color:"#fff",fontSize:19,fontWeight:"900",textAlign:"right",alignSelf:"stretch",marginTop:8,width:"100%"},heroText:{color:"#D2D6DA",fontSize:12,lineHeight:22,textAlign:"right",alignSelf:"stretch",marginTop:8,width:"100%"},
   button:{backgroundColor:ORANGE,minHeight:43,borderRadius:11,alignItems:"center",justifyContent:"center",paddingHorizontal:14,marginTop:12},buttonSmall:{minHeight:35,marginTop:8,paddingHorizontal:10},buttonSecondary:{backgroundColor:"#EEF0F2"},buttonText:{color:"#fff",fontWeight:"800",fontSize:12},buttonSecondaryText:{color:DARK},
-  section:{flexDirection:"row-reverse",justifyContent:"space-between",alignItems:"center",marginTop:20,marginBottom:11},sectionTitle:{color:DARK,fontSize:14,fontWeight:"900"},link:{color:ORANGE,fontSize:12,fontWeight:"800"},
-  categories:{flexDirection:"row-reverse",flexWrap:"wrap",justifyContent:"space-between"},categoryCard:{width:"48.5%",backgroundColor:"#fff",borderWidth:1,borderColor:"#E7E9EB",borderRadius:15,padding:12,marginBottom:10,alignItems:"flex-end"},categorySymbol:{color:ORANGE,fontSize:24},categoryName:{color:DARK,fontSize:12,fontWeight:"800",marginTop:7,textAlign:"right"},categoryHint:{color:"#8A929A",fontSize:10,marginTop:5},note:{color:"#89919A",fontSize:10,lineHeight:18,textAlign:"right",marginTop:12},
-  input:{backgroundColor:"#fff",borderWidth:1,borderColor:"#E2E5E8",borderRadius:12,minHeight:47,paddingHorizontal:13,color:DARK},chips:{gap:8,paddingVertical:13},chip:{borderWidth:1,borderColor:"#E0E3E5",borderRadius:20,paddingHorizontal:13,paddingVertical:8,backgroundColor:"#fff"},chipOn:{backgroundColor:DARK,borderColor:DARK},chipText:{fontSize:11,color:"#68717A"},chipTextOn:{color:"#fff",fontWeight:"800"},layoutSwitch:{flexDirection:"row-reverse",gap:12},layoutText:{fontSize:10,color:"#9299A1"},on:{color:ORANGE,fontWeight:"900"},
-  productGrid:{flexDirection:"row-reverse",flexWrap:"wrap",justifyContent:"space-between"},productList:{gap:10},product:{width:"48.5%",backgroundColor:"#fff",borderRadius:14,borderWidth:1,borderColor:"#E6E8EA",overflow:"hidden",marginBottom:10},productRow:{width:"100%",flexDirection:"row-reverse",marginBottom:0},visual:{height:108,aspectRatio:1.15,backgroundColor:"#E9ECEF",alignItems:"center",justifyContent:"center",overflow:"hidden",padding:7},visualList:{width:108,height:108,aspectRatio:undefined,flexShrink:0},visualFrame:{width:"100%",height:"100%",borderRadius:9,backgroundColor:"#E1E5E8",alignItems:"center",justifyContent:"center",overflow:"hidden"},visualIcon:{fontSize:29,color:"#9BA3AA"},visualHint:{fontSize:9,color:"#68717A",marginTop:3,textAlign:"center"},productInfo:{flex:1,padding:10,alignItems:"flex-end"},productCategory:{color:ORANGE,fontSize:9,fontWeight:"800"},productName:{color:DARK,fontSize:12,fontWeight:"900",textAlign:"right",marginTop:4},productDesc:{color:"#7B858E",fontSize:10,lineHeight:17,textAlign:"right",marginTop:4},unit:{color:"#68717A",fontSize:10,marginTop:5},qtyRow:{flexDirection:"row-reverse",alignItems:"center",gap:10,marginTop:9},qtyBtn:{width:30,height:30,borderRadius:9,backgroundColor:"#FFF0E5",alignItems:"center",justifyContent:"center"},qtyBtnText:{color:ORANGE,fontSize:19,fontWeight:"900"},qtyValue:{color:DARK,fontSize:13,fontWeight:"900"},empty:{textAlign:"center",color:"#7B858E",padding:24},
-  cartPanel:{backgroundColor:"#fff",borderRadius:15,padding:14,marginTop:12,borderWidth:1,borderColor:"#E6E8EA"},orderActions:{marginTop:8},cartProduct:{flexDirection:"row-reverse",alignItems:"center",justifyContent:"space-between",paddingVertical:12,borderBottomWidth:1,borderBottomColor:"#F0F1F2"},cartProductInfo:{flex:1,alignItems:"flex-end",paddingStart:10},cartName:{color:DARK,fontSize:11,flex:1,textAlign:"right"},cartQty:{color:"#68717A",fontSize:10,marginTop:3},stickyCart:{minHeight:62,backgroundColor:DARK,paddingHorizontal:13,paddingVertical:8,flexDirection:"row-reverse",alignItems:"center",gap:11},stickyCartCount:{width:34,height:34,borderRadius:17,backgroundColor:ORANGE,alignItems:"center",justifyContent:"center"},stickyCartCountText:{color:"#fff",fontWeight:"900",fontSize:13},stickyCartMain:{flex:1,alignItems:"flex-end"},stickyCartLabel:{color:"#fff",fontWeight:"800",fontSize:12},stickyCartAction:{color:"#FFC18F",fontSize:10,fontWeight:"800",marginTop:3},
+  section:{flexDirection:ROW,justifyContent:"space-between",alignItems:"center",marginTop:20,marginBottom:11},sectionTitle:{color:DARK,fontSize:14,fontWeight:"900",textAlign:"right"},link:{color:ORANGE,fontSize:12,fontWeight:"800"},
+  categories:{flexDirection:ROW,flexWrap:"wrap",justifyContent:"space-between"},categoryCard:{width:"48.5%",backgroundColor:"#fff",borderWidth:1,borderColor:"#E7E9EB",borderRadius:15,padding:12,marginBottom:10,alignItems:ALIGN_END},categorySymbol:{color:ORANGE,fontSize:24},categoryName:{color:DARK,fontSize:12,fontWeight:"800",marginTop:7,textAlign:"right",width:"100%"},categoryHint:{color:"#8A929A",fontSize:10,marginTop:5,textAlign:"right",width:"100%"},note:{color:"#89919A",fontSize:10,lineHeight:18,textAlign:"right",marginTop:12,width:"100%"},
+  input:{backgroundColor:"#fff",borderWidth:1,borderColor:"#E2E5E8",borderRadius:12,minHeight:47,paddingHorizontal:13,color:DARK},chips:{gap:8,paddingVertical:13},chip:{borderWidth:1,borderColor:"#E0E3E5",borderRadius:20,paddingHorizontal:13,paddingVertical:8,backgroundColor:"#fff"},chipOn:{backgroundColor:DARK,borderColor:DARK},chipText:{fontSize:11,color:"#68717A"},chipTextOn:{color:"#fff",fontWeight:"800"},layoutSwitch:{flexDirection:ROW,gap:12},layoutText:{fontSize:10,color:"#9299A1"},on:{color:ORANGE,fontWeight:"900"},
+  productGrid:{flexDirection:ROW,flexWrap:"wrap",justifyContent:"space-between"},productList:{gap:10},product:{width:"48.5%",backgroundColor:"#fff",borderRadius:14,borderWidth:1,borderColor:"#E6E8EA",overflow:"hidden",marginBottom:10},productRow:{width:"100%",flexDirection:ROW,marginBottom:0},visual:{height:108,aspectRatio:1.15,backgroundColor:"#E9ECEF",alignItems:"center",justifyContent:"center",overflow:"hidden",padding:7},visualList:{width:108,height:108,aspectRatio:undefined,flexShrink:0},visualFrame:{width:"100%",height:"100%",borderRadius:9,backgroundColor:"#E1E5E8",alignItems:"center",justifyContent:"center",overflow:"hidden"},visualIcon:{fontSize:29,color:"#9BA3AA"},visualHint:{fontSize:9,color:"#68717A",marginTop:3,textAlign:"center"},productInfo:{flex:1,padding:10,alignItems:ALIGN_END},productCategory:{color:ORANGE,fontSize:9,fontWeight:"800",textAlign:"right",width:"100%"},productName:{color:DARK,fontSize:12,fontWeight:"900",textAlign:"right",marginTop:4,width:"100%"},productDesc:{color:"#7B858E",fontSize:10,lineHeight:17,textAlign:"right",marginTop:4,width:"100%"},unit:{color:"#68717A",fontSize:10,marginTop:5,textAlign:"right",width:"100%"},qtyRow:{flexDirection:ROW,alignItems:"center",gap:10,marginTop:9},qtyBtn:{width:30,height:30,borderRadius:9,backgroundColor:"#FFF0E5",alignItems:"center",justifyContent:"center"},qtyBtnText:{color:ORANGE,fontSize:19,fontWeight:"900"},qtyValue:{color:DARK,fontSize:13,fontWeight:"900"},empty:{textAlign:"center",color:"#7B858E",padding:24},
+  cartPanel:{backgroundColor:"#fff",borderRadius:15,padding:14,marginTop:12,borderWidth:1,borderColor:"#E6E8EA"},orderActions:{marginTop:8},cartProduct:{flexDirection:ROW,alignItems:"center",justifyContent:"space-between",paddingVertical:12,borderBottomWidth:1,borderBottomColor:"#F0F1F2"},cartProductInfo:{flex:1,alignItems:ALIGN_END,paddingStart:10},cartName:{color:DARK,fontSize:11,flex:1,textAlign:"right"},cartQty:{color:"#68717A",fontSize:10,marginTop:3},stickyCart:{minHeight:62,backgroundColor:DARK,paddingHorizontal:13,paddingVertical:8,flexDirection:ROW,alignItems:"center",gap:11},stickyCartCount:{width:34,height:34,borderRadius:17,backgroundColor:ORANGE,alignItems:"center",justifyContent:"center"},stickyCartCountText:{color:"#fff",fontWeight:"900",fontSize:13},stickyCartMain:{flex:1,alignItems:ALIGN_END},stickyCartLabel:{color:"#fff",fontWeight:"800",fontSize:12},stickyCartAction:{color:"#FFC18F",fontSize:10,fontWeight:"800",marginTop:3},
   sellerEntry:{backgroundColor:"#fff",borderRadius:15,padding:14,marginTop:18,borderWidth:1,borderColor:"#E6E8EA"},sellerEntryTitle:{color:DARK,fontSize:14,fontWeight:"900",textAlign:"right"},sellerEntryText:{color:"#737C85",fontSize:11,lineHeight:19,textAlign:"right",marginTop:5},
   emptyCard:{backgroundColor:"#fff",borderRadius:16,padding:20,alignItems:"center",marginTop:16},emptyTitle:{color:DARK,fontSize:15,fontWeight:"900",marginBottom:8},order:{backgroundColor:"#fff",borderRadius:15,padding:14,marginBottom:10,borderWidth:1,borderColor:"#E6E8EA"},orderId:{color:DARK,fontWeight:"900",fontSize:12},orderDate:{color:"#89919A",fontSize:10},orderStatus:{color:ORANGE,fontSize:11,fontWeight:"800",textAlign:"right",marginBottom:8},orderItem:{color:"#59636D",fontSize:11,textAlign:"right",lineHeight:21},notice:{backgroundColor:"#FFF1E7",borderRadius:10,padding:12,marginTop:14},noticeText:{color:"#8B4A1D",fontSize:11,textAlign:"right"},
-  nav:{flexDirection:"row-reverse",backgroundColor:"#fff",borderTopWidth:1,borderTopColor:"#E8EAEC",minHeight:58,paddingVertical:5},tab:{flex:1,minHeight:46,alignItems:"center",justifyContent:"center"},tabIcon:{color:"#9299A1",fontSize:19,marginBottom:1},tabLabel:{color:"#9299A1",fontSize:10,fontWeight:"600"}
+  nav:{flexDirection:ROW,backgroundColor:"#fff",borderTopWidth:1,borderTopColor:"#E8EAEC",minHeight:58,paddingVertical:5},tab:{flex:1,minHeight:46,alignItems:"center",justifyContent:"center"},tabIcon:{color:"#9299A1",fontSize:19,marginBottom:1},tabLabel:{color:"#9299A1",fontSize:10,fontWeight:"600"}
 });
