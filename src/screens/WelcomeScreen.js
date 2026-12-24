@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { RTLText as Text } from "../components/RTL";
 
 
@@ -21,6 +21,24 @@ function RoofLogo() {
       <View style={styles.windows}><View/><View/><View/><View/></View>
       <PersianText style={styles.brand}>ایران سقف</PersianText>
       <PersianText style={styles.tagline}>تخصصی‌ترین مرجع کناف و سقف کاذب</PersianText>
+    </View>
+  );
+}
+
+function CeilingPreview() {
+  return (
+    <View style={styles.ceilingScene} accessibilityLabel="نمای گرافیکی سقف کناف چندلایه با نور مخفی">
+      <View style={styles.ceilingHalo}/>
+      <View style={styles.ceilingOuter}>
+        <View style={styles.ceilingInner}>
+          <View style={styles.ceilingCore}>
+            <View style={styles.ceilingLight}/>
+          </View>
+        </View>
+      </View>
+      <View style={[styles.spotlight,styles.spotlightLeft]}/>
+      <View style={[styles.spotlight,styles.spotlightRight]}/>
+      <View style={styles.ceilingCaption}><PersianText style={styles.ceilingCaptionText}>طراحی مدرن سقف کاذب</PersianText></View>
     </View>
   );
 }
@@ -53,7 +71,7 @@ export default function WelcomeScreen({onCustomerPress,onSellerPress}) {
       <View style={styles.topGlow}/>
       <RoofLogo/>
       <View style={styles.hero}>
-        <Image source={require("../../assets/iran-saghf-ceiling.jpg")} style={styles.heroImage} resizeMode="cover" accessibilityLabel="رندر سه‌بعدی سقف کناف چندلایه با نور مخفی"/>
+        <CeilingPreview/>
       </View>
       <View style={styles.welcomeCopy}>
         <PersianText style={styles.welcomeTitle}>به ایران سقف خوش آمدید</PersianText>
@@ -88,7 +106,17 @@ const styles=StyleSheet.create({
   brand:{fontSize:34,color:NAVY,marginTop:5},
   tagline:{fontSize:13,color:"#233D68",marginTop:3},
   hero:{height:260,borderRadius:28,overflow:"hidden",borderWidth:1,borderColor:"#DCEBFA",backgroundColor:"#E8F4FF",elevation:3,shadowColor:"#2C5D91",shadowOpacity:0.13,shadowRadius:13,shadowOffset:{width:0,height:5}},
-  heroImage:{width:"100%",height:"100%"},
+  ceilingScene:{flex:1,alignItems:"center",justifyContent:"center",overflow:"hidden",backgroundColor:"#E8F4FF"},
+  ceilingHalo:{position:"absolute",width:310,height:210,borderRadius:160,backgroundColor:"#D9EBFF",top:-85,right:-70},
+  ceilingOuter:{width:"82%",height:150,backgroundColor:"#FFFFFF",borderRadius:18,padding:12,elevation:7,shadowColor:"#4778A6",shadowOpacity:0.18,shadowRadius:14,shadowOffset:{width:0,height:7},transform:[{perspective:700},{rotateX:"12deg"}]},
+  ceilingInner:{flex:1,borderRadius:13,borderWidth:7,borderColor:"#C5DDF4",backgroundColor:"#EAF5FF",padding:10},
+  ceilingCore:{flex:1,borderRadius:9,backgroundColor:"#D5E9FB",borderWidth:2,borderColor:"#FFFFFF",alignItems:"center",justifyContent:"center"},
+  ceilingLight:{width:"64%",height:5,borderRadius:5,backgroundColor:"#FFF2C7",shadowColor:"#F6C85F",shadowOpacity:0.9,shadowRadius:12,elevation:5},
+  spotlight:{position:"absolute",top:"37%",width:11,height:11,borderRadius:6,backgroundColor:"#FFF7D9",borderWidth:2,borderColor:"#FFFFFF",elevation:4},
+  spotlightLeft:{left:"19%"},
+  spotlightRight:{right:"19%"},
+  ceilingCaption:{position:"absolute",bottom:16,alignSelf:"center",paddingHorizontal:15,paddingVertical:7,borderRadius:16,backgroundColor:"rgba(255,255,255,0.82)"},
+  ceilingCaptionText:{fontSize:12,color:NAVY},
   welcomeCopy:{width:"100%",alignItems:"stretch",paddingTop:22,paddingBottom:17},
   welcomeTitle:{width:"100%",fontSize:24,color:NAVY,textAlign:"right",writingDirection:"rtl",alignSelf:"stretch"},
   welcomeSubtitle:{width:"100%",fontSize:16,color:"#233D68",marginTop:6,textAlign:"right",writingDirection:"rtl",alignSelf:"stretch"},
