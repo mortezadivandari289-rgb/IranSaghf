@@ -155,7 +155,7 @@ export default function AuthScreen({ adminOnly = false, onAuthorized, onCancel }
         <Text style={styles.switchText}>{mode === "login" ? "حساب ندارید؟ ثبت‌نام مشتری" : "قبلاً ثبت‌نام کرده‌اید؟ ورود"}</Text>
       </TouchableOpacity>}
       {adminOnly && bootstrapAvailable && <TouchableOpacity style={styles.switchButton} onPress={() => { setBootstrapMode(!bootstrapMode); setMessage(""); }}><Text style={styles.switchText}>{bootstrapMode ? "بازگشت به ورود مدیر" : "راه‌اندازی اولین مدیر سامانه"}</Text></TouchableOpacity>}
-      {(adminOnly || !!onCancel) && <TouchableOpacity accessibilityRole="button" style={styles.backToMainButton} onPress={onCancel} disabled={busy}>
+      {!!onCancel && <TouchableOpacity accessibilityRole="button" style={styles.backToMainButton} onPress={onCancel} disabled={busy}>
         <Text style={styles.backToMainText}>بازگشت به صفحه اصلی</Text>
       </TouchableOpacity>}
       {!adminOnly && <Text style={styles.hint}>توجه: تا زمان راه‌اندازی تأیید پیامکی، مالکیت شماره موبایل تأیید نمی‌شود.</Text>}
