@@ -8,7 +8,7 @@ import { palette, radii, spacing } from "../../theme";
 function Action({ title, onPress, muted = false }) {
   return (
     <TouchableOpacity accessibilityRole="button" onPress={onPress} style={[styles.action, muted && styles.actionMuted]}>
-      <AppText weight="bold" style={[styles.actionText, muted && styles.actionMutedText]}>{title}</AppText>
+      <AppText weight="bold" align="center" style={[styles.actionText, muted && styles.actionMutedText]}>{title}</AppText>
     </TouchableOpacity>
   );
 }
@@ -23,7 +23,7 @@ function Product({ product, quantity, onChange, list }) {
       </View>
       <View style={styles.quantityRow}>
         <Action title="+" onPress={() => onChange(product.id, 1)} />
-        <AppText weight="bold" style={styles.quantity}>{quantity || 0}</AppText>
+        <AppText weight="bold" align="center" style={styles.quantity}>{quantity || 0}</AppText>
         <Action title="−" muted onPress={() => onChange(product.id, -1)} />
       </View>
     </View>
