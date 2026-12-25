@@ -20,8 +20,8 @@ export default function Screen({ children, scroll = true, style, contentStyle })
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: palette.canvas },
-  scroll: { flex: 1 },
-  content: { padding: spacing.lg, gap: spacing.md },
+  safe: { flex: 1, direction: "rtl", backgroundColor: palette.canvas },
+  scroll: { flex: 1, direction: "rtl" },
+  content: { padding: spacing.lg, gap: spacing.md, direction: "rtl", alignItems: "stretch" },
   fill: { flex: 1 },
 });
