@@ -4,6 +4,7 @@ import { useFonts, Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold 
 import Screen from "./components/Screen";
 import AppText from "./components/AppText";
 import CatalogScreen from "./features/catalog/CatalogScreen";
+import RtlDiagnosticScreen from "./features/rtl/RtlDiagnosticScreen";
 import PRODUCTS from "../data/products";
 import { palette, radii, spacing } from "./theme";
 
@@ -44,6 +45,10 @@ export default function App() {
   }, []);
 
   if (!fontsLoaded) return <View style={styles.loading}><ActivityIndicator size="large" color={palette.primary} /></View>;
+
+  if (screen === "rtl-test") {
+    return <><StatusBar barStyle="dark-content" backgroundColor={palette.canvas} /><RtlDiagnosticScreen onBack={() => setScreen("catalog")} /></>;
+  }
 
   if (role === "customer" && screen === "catalog") {
     return (
@@ -138,6 +143,7 @@ export default function App() {
             <TouchableOpacity accessibilityRole="button" onPress={() => setRole(null)} style={styles.back}><AppText weight="medium" style={styles.backText}>بازگشت</AppText></TouchableOpacity>
           </View>
         )}
+        <TouchableOpacity onPress={() => setScreen("rtl-test")} style={styles.testLink}><AppText weight="medium" style={styles.link}>اجرای آزمایش فنی راست‌چین</AppText></TouchableOpacity>
         <AppText style={styles.footer}>بازنویسی مستقل نسخه ۲ · مرحله کاتالوگ</AppText>
       </Screen>
     </>
@@ -160,6 +166,7 @@ const styles = StyleSheet.create({
   back: { backgroundColor: palette.primary, borderRadius: radii.md, padding: spacing.md, alignItems: "center" },
   backText: { color: "#FFFFFF" },
   footer: { color: palette.muted, textAlign: "center", fontSize: 11, marginTop: spacing.xl },
+  testLink: { alignSelf: "stretch", padding: spacing.md, borderWidth: 1, borderColor: palette.primary, borderRadius: radii.md, alignItems: "center" },
   topBar: { backgroundColor: palette.surface, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, borderColor: palette.border, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   topTitle: { color: palette.navy },
   topLink: { color: palette.primary, fontSize: 11 },
